@@ -43,6 +43,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 QueryEmbeddings(local, None, model_id=model.model_id, dimension=model.dimension,
                                 embedding_space=model.metadata),
                 graph_min_similarity=model.graph_threshold,
+                offline_inference=local is not None,
             )
             yield
             return

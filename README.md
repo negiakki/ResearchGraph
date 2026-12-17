@@ -4,7 +4,7 @@
 
 ResearchGraph is a multilingual workstation for finding and exploring computer science literature. The BharatGen Embeddathon submission is preserved. Post-submission ResearchGraph can also embed and search locally with multilingual E5 and combine semantic and BM25 rankings.
 
-**University demo.** Start the local ONNX provider with its separate paper catalog and index. Once the public model files are downloaded, search and graphs run offline. [Setup, demo launch, indexing, and results](docs/PHASE7.md)
+**Local demo.** Start the local ONNX provider with its separate paper catalog and index. Once the public model files are downloaded, search, graphs, Saved papers, and Research trails work offline. [Launch commands and demonstration queries](docs/PHASE8.md) · [Initial model setup](docs/PHASE7.md)
 
 ## Problem and approach
 
@@ -13,6 +13,8 @@ Researchers entering an unfamiliar field may describe their question in a differ
 - **Discover** supports English, Hindi, and exploratory Hinglish queries, search modes, category and year filters, source links, and paper details.
 - **Explore** shows a semantic landscape for a query or a neighbourhood centred on a paper, with community highlights and accessible paper navigation.
 - **Library** browses the arXiv metadata with pagination and filters.
+- **Saved papers** keeps a local reading list, copies BibTeX and APA-style citations from paper details, and downloads one BibTeX file for the list.
+- **Research trails** reopens recent Discover queries with their search mode, category, dates, and sort.
 - **Benchmark** displays semantic and BM25 rankings and timings side by side. The two scores have separate scales.
 
 ![ResearchGraph's search landscape and community inspector, captured during Phase 4 browser verification](docs/images/research-landscape.png)

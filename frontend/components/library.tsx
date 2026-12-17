@@ -2,7 +2,7 @@
 
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, type CategoryCount, type Filters, type Page, type Paper } from "../lib/api";
+import { api, type CategoryCount, type Filters, type Page, type Paper, type Stats } from "../lib/api";
 import { useRequest } from "../lib/use-request";
 import { useWorkspace } from "../lib/workspace";
 import { PaperDrawer, PaperRow } from "./papers";
@@ -10,6 +10,26 @@ import { FilterControls, formatCount, StatePanel } from "./ui";
 
 const pageSize = 15;
 
+function CorpusStatistics({ stats }: { stats: Stats }) {
+  return <details className="filter-section corpus-statistics">
+    <summary>Corpus statistics · {formatCount(stats.indexed_papers)} indexed papers</summary>
+    <dl className="paper-facts">
+      <div><dt>Embedding model</dt><dd>{stats.embedding_model ?? "Index unavailable"}</dd></div>
+      <div><dt>Dimensions</dt><dd>{stats.embedding_dimension ?? "Unavailable"}</dd></div>
+      <div><dt>Offline inference</dt><dd>{stats.offline_inference ? "Ready" : "Unavailable"}</dd></div>
+    </dl>
+    {stats.index_available && <div className="corpus-distributions">
+      <section aria-label="Category distribution"><h2>Primary category</h2><dl>
+        {stats.indexed_categories.map(({ category, paper_count }) =>
+          <div key={category}><dt>{category}</dt><dd>{formatCount(paper_count)}</dd></div>)}
+      </dl></section>
+      <section aria-label="Publication-year distribution"><h2>Publication year</h2><dl>
+        {stats.publication_years.map(({ year, paper_count }) =>
+          <div key={year}><dt>{year}</dt><dd>{formatCount(paper_count)}</dd></div>)}
+      </dl></section>
+    </div>}
+  </details>;
+}
 export function Library() {
   const { catalog } = useWorkspace();
   const categories = useRequest<CategoryCount[]>();
@@ -37,6 +57,7 @@ export function Library() {
   return (
     <div className="content-width route-content">
       <div className="page-heading"><h1>Library</h1><p>Browse the arXiv papers indexed in ResearchGraph.</p></div>
+      {stats && <CorpusStatistics stats={stats} />}
       <div className="library-controls">
         <FilterControls filters={filters} onChange={(value) => { setFilters(value); setOffset(0); }}
           stats={stats} categories={categories.state.status === "success" ? categories.state.data : stats?.categories ?? []} />

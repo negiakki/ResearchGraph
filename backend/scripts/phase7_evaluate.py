@@ -112,7 +112,7 @@ def main() -> int:
                         paper_id = paper["external_id"]
                         hits.append({"id": paper_id, "rank": hit["rank"], "title": paper["title"],
                                      "url": paper["original_url"], "score": hit["score"]})
-                        if hit["rank"] <= 5 and (name == "held_out" or row.get("language") == "en"):
+                        if hit["rank"] <= 5:
                             pool[row["id"], paper_id] = (
                                 row["id"], row["query"], paper_id, paper["title"], paper["abstract"], "",
                             )

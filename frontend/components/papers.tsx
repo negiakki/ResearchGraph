@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUpRight, ChevronRight, Copy, Network, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, ChevronRight, Copy, Network, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, type Mode, type Paper, type Related } from "../lib/api";
+import { apa, bibtex, paperKey } from "../lib/research-records";
 import { useRequest } from "../lib/use-request";
+import { useWorkspace } from "../lib/workspace";
 import { formatDate, StatePanel } from "./ui";
+
+function BookmarkButton({ paper }: { paper: Paper }) {
+  const { recordsReady, saved, toggleSaved } = useWorkspace();
+  const selected = saved.some((item) => paperKey(item) === paperKey(paper));
+  return <button type="button" className="text-button" disabled={!recordsReady}
+    aria-pressed={selected} aria-label={`${selected ? "Remove saved paper" : "Save paper"}: ${paper.title}`}
+    onClick={() => toggleSaved(paper)}><Bookmark size={14} fill={selected ? "currentColor" : "none"} />
+    {selected ? "Remove bookmark" : "Save paper"}</button>;
+}
 
 export function PaperRow({ paper, position, score, mode, onDetails, compact = false }: {
   paper: Paper; position?: number; score?: number; mode?: Mode; onDetails: (paper: Paper) => void; compact?: boolean;
@@ -27,6 +38,7 @@ export function PaperRow({ paper, position, score, mode, onDetails, compact = fa
           </p>
         )}
         <div className="paper-actions">
+          <BookmarkButton paper={paper} />
           <button type="button" className="text-button" onClick={() => onDetails(paper)}>View details <ChevronRight size={13} /></button>
           <Link href={`/explore?paper=${paper.id}`}><Network size={14} /> Explore related papers</Link>
           <a href={paper.original_url} target="_blank" rel="noreferrer">Original paper <ArrowUpRight size={13} /></a>
@@ -43,14 +55,17 @@ export function PaperDetails({ paper, onPaper, onClose, currentNeighbourhood }: 
   const related = useRequest<Related>();
   const { run } = related;
   const [copyMessage, setCopyMessage] = useState("");
+  const [copyFallback, setCopyFallback] = useState("");
   useEffect(() => { void run(String(paper.id), (signal) => api.related(paper.id, signal)); }, [paper.id, run]);
 
-  async function copy() {
+  async function copy(text: string, label: string) {
     try {
-      await navigator.clipboard.writeText(paper.original_url);
-      setCopyMessage("Link copied");
+      await navigator.clipboard.writeText(text);
+      setCopyMessage(`${label} copied`);
+      setCopyFallback("");
     } catch {
-      setCopyMessage("Copy from the original paper link");
+      setCopyMessage(`Select and copy the ${label} below.`);
+      setCopyFallback(text);
     }
   }
 
@@ -70,9 +85,16 @@ export function PaperDetails({ paper, onPaper, onClose, currentNeighbourhood }: 
       <div className="detail-actions">
         <a className="button primary" href={paper.original_url} target="_blank" rel="noreferrer">Read original <ArrowUpRight size={15} /></a>
         {currentNeighbourhood !== paper.id && <Link className="button" href={`/explore?paper=${paper.id}`} onClick={onClose}><Network size={15} /> Explore neighbourhood</Link>}
-        <button type="button" className="icon-button" onClick={copy} aria-label="Copy paper link" title="Copy paper link"><Copy size={15} /></button>
+        <button type="button" className="icon-button" onClick={() => copy(paper.original_url, "Link")} aria-label="Copy paper link" title="Copy paper link"><Copy size={15} /></button>
+      </div>
+      <div className="paper-actions">
+        <BookmarkButton paper={paper} />
+        <button type="button" className="text-button" onClick={() => copy(bibtex(paper), "BibTeX")}>Copy BibTeX</button>
+        <button type="button" className="text-button" onClick={() => copy(apa(paper), "APA citation")}>Copy APA</button>
       </div>
       <span role="status" className="copy-feedback">{copyMessage}</span>
+      {copyFallback && <textarea className="citation-fallback" readOnly aria-label="Text to copy"
+        value={copyFallback} onFocus={(event) => event.currentTarget.select()} />}
       <section className="detail-section" aria-label="Abstract"><h3>Abstract</h3><p>{paper.abstract}</p></section>
       <section className="detail-section" aria-label="Related papers">
         <h3>Related papers</h3>

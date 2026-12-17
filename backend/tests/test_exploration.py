@@ -115,6 +115,22 @@ async def test_vector_space_rejection_preserves_bm25(corpus):
         assert not calls
 
 
+@pytest.mark.anyio
+async def test_indexed_distributions_exclude_catalog_only_papers(corpus):
+    previous = Index.load(corpus.vector_index_path)
+    replace(previous, paper_ids=previous.paper_ids[:3], vectors=previous.vectors[:3],
+            input_hashes=previous.input_hashes[:3], indexed_at=previous.indexed_at[:3]).save(corpus.vector_index_path)
+    async with app_client(corpus) as (client, _):
+        payload = (await client.get("/api/stats")).json()
+        assert (payload["total_papers"], payload["indexed_papers"], payload["offline_inference"]) == (5, 3, False)
+        assert payload["indexed_categories"] == [
+            {"category": "cs.AI", "paper_count": 1}, {"category": "cs.RO", "paper_count": 2},
+        ]
+        assert payload["publication_years"] == [
+            {"year": 2023, "paper_count": 1}, {"year": 2024, "paper_count": 2},
+        ]
+
+
 def test_fts_bootstrap_from_phase_two_and_tracks_changes(tmp_path):
     path = tmp_path / "phase-two.sqlite3"
     with closing(sqlite3.connect(path)) as db, db:

@@ -25,10 +25,11 @@ def ranked(pairs: list[tuple[Paper, float]]) -> list[RankedPaper]:
 
 class Retrieval:
     def __init__(self, papers: PaperRepository, path: Path, queries: QueryEmbeddings,
-                 *, graph_min_similarity: float = 0.65) -> None:
+                 *, graph_min_similarity: float = 0.65, offline_inference: bool = False) -> None:
         self.papers = papers
         self.queries = queries
         self.graph_min_similarity = graph_min_similarity
+        self.offline_inference = offline_inference
         self.index: Index | None = None
         self._rows: dict[int, int] = {}
         try:
@@ -46,6 +47,7 @@ class Retrieval:
 
     def stats(self) -> Stats:
         categories, first, last = self.papers.summary()
+        indexed_categories, publication_years = self.papers.indexed_distribution(self._rows.keys())
         return Stats(
             total_papers=sum(item.paper_count for item in categories),
             indexed_papers=len(self._rows), categories=categories, year_from=first, year_to=last,
@@ -53,6 +55,8 @@ class Retrieval:
             embedding_dimension=self.index.dimension if self.index is not None else None,
             index_available=self.index is not None,
             graph_min_similarity=self.graph_min_similarity,
+            indexed_categories=indexed_categories, publication_years=publication_years,
+            offline_inference=self.index is not None and self.offline_inference,
         )
 
     def require_index(self) -> Index:

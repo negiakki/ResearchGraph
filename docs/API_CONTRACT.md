@@ -93,3 +93,5 @@ For 404 and 503 the body is `{"detail":"..."}` with a sanitized message. FastAPI
 `POST /api/search` accepts `mode: "hybrid"`. It combines up to 50 filtered candidates per ranking with `1 / (60 + rank)` for each list containing the paper and uses the internal paper ID to break ties. Publication-date sorting applies after fusion to the candidate union. An unavailable semantic provider returns HTTP 503 for the hybrid request. BM25 remains independently available.
 
 Hybrid scores are RRF scores. Semantic graph edges are document cosine similarities.
+
+`GET /api/stats` also reports `indexed_categories` and `publication_years` for the loaded vector IDs. Each uses `paper_count`. `offline_inference` is true when the local query provider and a compatible index both loaded. The existing `total_papers` and `categories` describe SQLite catalog coverage, including any catalog-only records.

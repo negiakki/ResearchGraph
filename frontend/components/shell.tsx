@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Compass, Menu, Network, Rows3, RotateCw, X } from "lucide-react";
+import { Bookmark, BookOpen, Compass, History, Menu, Network, Rows3, RotateCw, X } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useWorkspace, WorkspaceProvider } from "../lib/workspace";
 
@@ -10,6 +10,8 @@ const sections = [
   { href: "/", name: "Discover", icon: Compass },
   { href: "/explore", name: "Explore", icon: Network },
   { href: "/library", name: "Library", icon: BookOpen },
+  { href: "/saved", name: "Saved papers", icon: Bookmark },
+  { href: "/trails", name: "Research trails", icon: History },
   { href: "/benchmark", name: "Benchmark", icon: Rows3 },
 ];
 
@@ -65,6 +67,7 @@ function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const section = sections.find(({ href }) => href === pathname)?.name ?? "ResearchGraph";
   const drawer = useRef<HTMLDialogElement>(null);
+  const { storageWarning } = useWorkspace();
   useEffect(() => { drawer.current?.close(); }, [pathname]);
 
   return (
@@ -84,7 +87,10 @@ function Shell({ children }: { children: ReactNode }) {
           <span className="current-section">{section}</span>
           <span className="workspace-domain">Computer Science</span>
         </header>
-        <main id="workspace">{children}</main>
+        <main id="workspace">
+          {storageWarning && <p className="storage-warning content-width" role="status">Browser storage is unavailable. Recent changes may be lost when this page closes.</p>}
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -4,12 +4,13 @@ const category = z.object({ category: z.string(), paper_count: z.number().int().
 const year = z.number().int().nullable();
 const date = z.string().refine((value) => Number.isFinite(Date.parse(value)));
 const link = z.url({ protocol: /^https?$/ });
-const paper = z.object({
+export const paperSchema = z.object({
   id: z.number().int().positive(), source: z.string(), external_id: z.string(),
   title: z.string(), abstract: z.string(), authors: z.array(z.string()),
   primary_category: z.string(), additional_categories: z.array(z.string()),
   published_at: date, updated_at: date.nullable(), original_url: link, ingested_at: date,
 });
+const paper = paperSchema;
 const ranked = z.object({ rank: z.number().int(), score: z.number(), paper });
 const mode = z.enum(["semantic", "keyword", "hybrid"]);
 const search = z.object({
@@ -21,6 +22,9 @@ const stats = z.object({
   year_from: year, year_to: year, embedding_model: z.string().nullable(),
   embedding_dimension: z.number().nullable(), index_available: z.boolean(),
   graph_min_similarity: z.number().default(0.65),
+  indexed_categories: z.array(category).default([]),
+  publication_years: z.array(z.object({ year: z.number().int(), paper_count: z.number().int().nonnegative() })).default([]),
+  offline_inference: z.boolean().default(false),
 });
 const graph = z.object({
   mode: z.enum(["search", "paper"]), center_id: z.string().nullable(), cache_hit: z.boolean().nullable(),

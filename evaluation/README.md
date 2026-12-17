@@ -4,6 +4,8 @@
 
 From `backend`, run `python -m scripts.phase7_evaluate --stage seed` to compare local E5, BM25, and reciprocal rank fusion. Use `--stage pilot` or `--stage full` for a separately verified expanded corpus. The harness saves actual rankings, timing and agreement summaries, and a deduplicated, blinded top-five pool under the selected stage's ignored `evaluation/` directory. Judge each row from the title and abstract and leave uncertain results for adjudication. The reported bounds use only existing AI-assisted labels for shared results. New and held-out results require human judgments before reporting exact Precision@5. [Model and evaluation report](../docs/PHASE7.md)
 
+The expanded-corpus pool combines top fives from semantic, BM25, and hybrid retrieval for all 18 original wordings and 24 held-out English queries. The sheet omits rank and retrieval mode. Join completed judgments to `rankings.jsonl` using the query ID and canonical arXiv ID to compare modes. The prior English BharatGen labels and outputs remain separate. [Expanded-corpus report](../docs/PHASE8.md)
+
 ## Included evidence
 
 | File | Contents |

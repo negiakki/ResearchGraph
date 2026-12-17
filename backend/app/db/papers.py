@@ -1,10 +1,12 @@
 import json
 import sqlite3
+from collections import Counter
+from collections.abc import Collection
 from contextlib import closing
 from pathlib import Path
 from unicodedata import category
 
-from app.models.exploration import BrowseParams, CategoryCount, Filters, Paper, PaperPage, Sort
+from app.models.exploration import BrowseParams, CategoryCount, Filters, Paper, PaperPage, PublicationYearCount, Sort
 
 
 def _where(filters: Filters) -> tuple[str, list[str]]:
@@ -87,6 +89,23 @@ class PaperRepository:
             return [(row[0], row[1]) for row in db.execute(
                 f"SELECT p.id, p.published_at FROM papers p WHERE 1 {where}", params
             )]
+
+    def indexed_distribution(
+        self, indexed_ids: Collection[int],
+    ) -> tuple[list[CategoryCount], list[PublicationYearCount]]:
+        categories: Counter[str] = Counter()
+        years: Counter[int] = Counter()
+        with closing(self._connection()) as db:
+            for paper_id, primary, year in db.execute(
+                "SELECT id, primary_category, substr(published_at, 1, 4) FROM papers"
+            ):
+                if paper_id in indexed_ids:
+                    categories[primary] += 1
+                    years[int(year)] += 1
+        return (
+            [CategoryCount(category=primary, paper_count=count) for primary, count in sorted(categories.items())],
+            [PublicationYearCount(year=year, paper_count=count) for year, count in sorted(years.items())],
+        )
 
     def by_ids(self, ids: list[int]) -> dict[int, Paper]:
         if not ids:

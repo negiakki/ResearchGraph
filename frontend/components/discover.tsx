@@ -107,7 +107,7 @@ export function Discover() {
             </button>
           ))}</div>
         </div>
-        {stats && <div className="corpus-line"><BookOpen size={16} /><span><strong>{formatCount(stats.total_papers)}</strong> arXiv papers</span><span className="divider-dot" />
+        {stats && <div className="corpus-line"><BookOpen size={16} /><span><strong>{formatCount(stats.indexed_papers)}</strong> indexed arXiv papers</span><span className="divider-dot" />
           <span>{stats.categories.length} CS categories</span>{stats.year_from && stats.year_to &&
           <><span className="divider-dot" /><span>{stats.year_from}–{stats.year_to}</span></>}</div>}
         {catalog.state.status === "error" && <Link className="text-button" href="/library">Open Library <GitFork size={15} /></Link>}

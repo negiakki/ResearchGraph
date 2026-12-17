@@ -82,6 +82,11 @@ class CategoryCount(BaseModel):
     paper_count: int
 
 
+class PublicationYearCount(BaseModel):
+    year: int
+    paper_count: int
+
+
 class Stats(BaseModel):
     total_papers: int
     indexed_papers: int
@@ -92,6 +97,9 @@ class Stats(BaseModel):
     embedding_dimension: int | None
     index_available: bool
     graph_min_similarity: float = 0.65
+    indexed_categories: list[CategoryCount] = Field(default_factory=list)
+    publication_years: list[PublicationYearCount] = Field(default_factory=list)
+    offline_inference: bool = False
 
 
 class PaperPage(BaseModel):
