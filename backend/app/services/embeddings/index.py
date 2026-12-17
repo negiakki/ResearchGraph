@@ -2,7 +2,7 @@ import asyncio
 import hashlib
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -69,6 +69,12 @@ class Index:
         scores = np.clip(self.vectors @ normalized_vector(query, self.dimension), -1, 1)
         order = np.argsort(-scores, kind="stable")[:limit]
         return [(int(self.paper_ids[position]), float(scores[position])) for position in order]
+
+    def validate_mapping(self, catalog: Mapping[int, tuple[str, str]]) -> None:
+        for paper_id, digest in zip(self.paper_ids, self.input_hashes, strict=True):
+            paper = catalog.get(int(paper_id))
+            if paper is None or input_hash(paper_input(*paper)) != digest:
+                raise ValueError("Vector index and SQLite corpus disagree. Re-run indexing.")
 
     def save(self, path: Path) -> None:
         self.validate()

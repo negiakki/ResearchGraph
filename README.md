@@ -2,7 +2,7 @@
 
 **Discover Research. Connect Knowledge.**
 
-ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. The local backend stores computer science papers from arXiv and can retrieve matching papers through a CLI. The web app currently shows service connectivity.
+ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. The backend offers paper browsing, semantic and keyword search, related papers, and semantic graphs over an arXiv corpus. The web app currently shows service connectivity.
 
 ## Local setup
 
@@ -36,6 +36,21 @@ The web app, health endpoint and arXiv ingestion work without credentials. For e
 The BharatGen provider defaults to a 30-second timeout, two concurrent requests and two texts per batch. It verifies the configured endpoint against the supplied official URL before sending credentials. Set `BHARATGEN_BATCH_SIZE=1` for single-text requests.
 
 The frontend uses `NEXT_PUBLIC_API_BASE_URL` from its environment or `frontend/.env.local` and defaults to `http://127.0.0.1:8000`. This setting is public and holds only the API origin. Changing it for a production build requires rebuilding the frontend.
+
+The query embedding cache is disabled by default. If organizers permit retention, set `QUERY_CACHE_ENABLED=true`. The separate local SQLite file defaults to `backend/data/query-cache.sqlite3`. It stores up to 1,000 model-tagged normalized vectors keyed by hash of whitespace-normalized query text. It stores no raw query text. Entries persist until evicted by newer inserts or deleted. Stop the API before removing the cache file.
+
+## Search and graphs
+
+Open [the API documentation](http://127.0.0.1:8000/docs) after starting Uvicorn. The [frontend integration contract](docs/API_CONTRACT.md#frontend-integration) describes result, filter, Cytoscape.js and error payloads. The API validates the paper index at startup and reuses it until restart. It builds SQLite's FTS5 index automatically from the existing titles and abstracts.
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8000/api/stats
+Invoke-RestMethod http://127.0.0.1:8000/api/search -Method Post -ContentType 'application/json' -Body '{"query":"self-training limited labels","mode":"keyword"}'
+```
+
+Uncached queries that require a new semantic vector need working BharatGen access. If it becomes unavailable, keyword search and paper browsing remain usable. Related papers and paper neighbourhood graphs use the locally retained paper index.
+
+To reproduce live Phase 3 checks with the API running and the verified corpus present, run `.venv/Scripts/python.exe -m scripts.verify_search_api` from `backend/`. It performs real query embedding calls and separately tests the same application with the provider key disabled.
 
 ## Verification
 
@@ -73,11 +88,12 @@ Run `scripts.index_embeddings` again to resume after interruption or add newly i
 
 ## Model calls and credits
 
-BharatGen Param 2 Embedding is the only model. All three CLI pathways call the official HTTPS embeddings endpoint through the provider.
+BharatGen Param 2 Embedding is the only model. The following pathways call the official HTTPS embeddings endpoint through the provider.
 
 - `scripts.index_embeddings` sends `Title: …\n\nAbstract: …` for new or changed arXiv papers.
 - `scripts.smoke_retrieval` sends the four built-in search queries or the text passed to `--query`. Ranking uses local cosine similarity.
 - `scripts.probe_bharatgen` sends a sample and the three synthetic cross-language sanity-check texts, then verifies a two-text batch. The probe reports timing and validation results while keeping keys and vectors private.
+- `POST /api/search` in semantic mode, `POST /api/search/compare`, and `POST /api/graph/search` send the whitespace-normalized query when a query embedding is needed and no permitted cached vector matches. The live verification script exercises these endpoints. Keyword search, related papers, paper neighbourhood graphs and community detection make no model calls.
 
 The API returned 2,048 finite JSON floating-point values per vector. The two-input batch returned indexed results in input order. Response shape, observed latency, similarity checks and limitations are recorded in [evaluation](docs/EVALUATION.md).
 

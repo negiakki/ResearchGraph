@@ -2,66 +2,57 @@
 
 ## Overview and current phase
 
-ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 2 was completed and verified on December 17, 2026.
+ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 3 was verified on December 17, 2026. The backend contract is ready for the Phase 4 frontend.
 
 ## Implemented and verified
 
-- Next.js landing page and browser connectivity check, FastAPI health route and development CORS.
-- BharatGen provider for single texts and ordered batches, with bounded retries, configurable concurrency and validated numeric responses.
-- Rate-limited arXiv metadata ingestion with cached Atom feeds, primary-category quotas, canonical paper IDs and resumable category targets.
-- Resumable embedding checkpoints in SQLite and a validated, atomically exported NumPy index. The local retrieval CLI returns five cosine-ranked matches with arXiv links.
+- FastAPI catalog endpoints for stats, categories, paginated papers and paper details.
+- Semantic search using the existing BharatGen paper vectors and live query embeddings. SQLite FTS5 BM25 provides independent keyword search. Both modes support category and year filters, relevance or publication-date ordering and bounded top-K results. The comparison endpoint returns the two rankings and timings separately.
+- Related-paper retrieval from stored vectors and search landscape and paper neighbourhood graphs with weighted semantic edges. NetworkX runs weighted greedy modularity per connected component. Community labels use source category counts.
+- Optional persistent query cache with whitespace normalization, model and dimension validation, and successful-vector retention only. It is disabled by default and during live verification. Enable it only when organizer permission allows retention.
+- Manual evaluation format and metric functions. Relevant paper IDs remain unjudged. The frontend still provides the Phase 1 connectivity page.
 
-## Integration and data
+## Corpus and provider
 
-- Real BharatGen requests returned HTTP 200, a list of indexed vectors, a usage object and 2,048 finite values per vector. The initial singles took 0.251–0.912 s and the verified two-input batch took 0.414 s. The probe returned no rate-limit headers. Larger batch sizes, input limits and sustained rate limits remain unknown.
-- The cross-language sanity check measured **0.970807** for English–Hindi and **0.375159** for English–unrelated. English and Hindi ML smoke queries shared the top result. Robotics and cybersecurity smoke queries also returned five actual papers each. See [evaluation and result links](docs/EVALUATION.md).
-- The initial pilot contained 48 papers. The final SQLite corpus contains **1,000 unique arXiv papers**, 125 each in cs.AI, cs.LG, cs.CV, cs.CL, cs.RO, cs.CR, cs.DS and cs.SE. The Atom publication-date windows contributed 496 papers in 2023 and 504 in 2024.
-- **1,000 indexed, 0 failed, 0 pending.** Expansion reused 48 embeddings and generated 952 in 123.1 s at 7.73 vectors/s. The NPZ is 8,553,850 bytes and the SQLite database is 10,792,960 bytes. The artifacts are local and Git-ignored.
-- Pending work includes the public search API, filters, keyword baseline, graph exploration and formal multilingual relevance evaluation.
+- **1,000 unique arXiv papers**, 125 each in cs.AI, cs.LG, cs.CV, cs.CL, cs.RO, cs.CR, cs.DS and cs.SE. The catalog spans publication years 2023–2024. SQLite integrity passed.
+- **1,000 indexed, 0 failed, 0 pending.** Phase 3 validated the 2,048-dimensional `param2-embedding` index against the catalog. The NPZ SHA-256 matched the Phase 2 snapshot. Phase 3 builds a separate FTS table within the metadata database.
+- Live BharatGen requests succeeded through FastAPI for English and Hindi. Both ranked the same paper first. The Phase 2 standalone cross-language check scored 0.970807 for the related pair and 0.375159 for the unrelated text.
 
 ## Verification
 
-- 31 pytest tests passed, including the four Phase 1 tests. External requests in automated tests are mocked. The suite verified malformed responses, retry boundaries, arXiv parsing and deduplication, index validation, persistence, interruption and resume, and cosine ranking. `pip check` passed.
-- Frontend type checking and the production build passed. Live Uvicorn returned HTTP 200 with the expected CORS header.
-- Real arXiv and BharatGen integrations ran separately from unit tests. Verified SQLite integrity, foreign keys, populated metadata, 1,000 distinct source IDs and 1,000 matching NPZ rows. A CLI rerun reused all 1,000 checkpointed embeddings and generated zero new vectors.
-- The BharatGen key loaded from local configuration. `backend/.env`, metadata caches, the database and vector index are excluded from Git.
+- 53 backend tests passed, including Phase 1 and Phase 2 regressions. `pip check`, frontend type checking and the Next.js production build passed.
+- Live English and Hindi semantic search took 804.68 ms and 322.41 ms respectively in one check, including 788.08 ms and 314.06 ms for query embedding. Keyword retrieval took 3.21 ms. The category- and year-filtered semantic check returned five papers dated 2024 in cs.LG, newest first. The comparison endpoint returned five results per branch.
+- Search landscape returned 24 nodes, 50 semantic edges and 3 communities. Paper neighbourhood returned 24 nodes, 54 edges and 4 communities. Both used a 0.65 threshold.
+- In a separate instance with the key disabled, uncached semantic search returned HTTP 503. Keyword search, browsing, related papers and paper neighbourhood each returned HTTP 200. Mocked tests separately cover provider-side errors and cache hits, persistence and validation.
+- The local key, SQL databases, arXiv caches and vector index are ignored by Git. [Live timings and smoke results](docs/EVALUATION.md) · [Frontend integration contract](docs/API_CONTRACT.md#frontend-integration)
 
-## Bugs, blockers and decisions
+## Limitations and decisions
 
-No known Phase 2 implementation blockers. The supplied competition information lists 6 PM IST on December 17, 2026 as the API access cutoff. Live query embedding depends on continuing provider access. Organizer permission is required before distributing generated embeddings.
+The corpus is a demonstration sample. Keyword retrieval depends on shared tokens and does not translate a Hindi query. Graph edges reflect measured cosine similarity. Communities depend on the selected papers, similarity threshold and graph density. Larger groups can split or change labels between views.
 
-The corpus uses balanced primary categories and two date windows. It is a demonstration sample. The provider is fixed to the verified model and endpoint, and the indexer stores normalized float32 vectors with the paper ID and input hash. See [architecture decisions](docs/DECISIONS.md) for trade-offs.
+Uncached semantic queries require BharatGen access. The supplied competition information lists a 6 PM IST cutoff on December 17, 2026. Users can continue browsing, searching by keyword and exploring stored paper relationships during a provider outage, subject to retention permission for the paper vectors. Refreshing or replacing the local paper index requires an API restart.
 
 ## Run locally
 
-After the dependency installation in [README.md](README.md), start the backend from a terminal at the repository root.
+From the repository root, start FastAPI after installing the [README requirements](README.md).
 
 ```powershell
 Set-Location backend
 .venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Start the frontend in a second terminal at the repository root.
+Open [FastAPI OpenAPI docs](http://127.0.0.1:8000/docs). From a second terminal in `backend/`, run the checks using the current corpus and configured key.
 
 ```powershell
-npm --prefix frontend run dev -- --hostname 127.0.0.1 --port 3000
+.venv/Scripts/python.exe -m scripts.verify_search_api
 ```
 
-Open [ResearchGraph](http://127.0.0.1:3000).
-
-Resume indexing and run live retrieval from `backend/`.
-
-```powershell
-.venv/Scripts/python.exe -m scripts.index_embeddings
-.venv/Scripts/python.exe -m scripts.smoke_retrieval
-```
-
-See the [README reproduction commands](README.md#ingest-index-and-verify) to build the pilot and expanded corpus.
+To start the existing Next.js landing page from the repository root, run `npm --prefix frontend run dev -- --hostname 127.0.0.1 --port 3000`.
 
 ## Latest Git checkpoint
 
-`phase-2` labels `feat: ingest and index arXiv papers with BharatGen`. Run `git log -1 phase-2` to display its hash.
+`phase-3` labels `feat: add research search and semantic graph API`. Run `git log -1 phase-3` to display its hash.
 
 ## Next phase
 
-Expose semantic retrieval through FastAPI, add category and year filters, and implement the deterministic keyword baseline. Use the balanced local corpus for integration tests and plan formal human relevance judgments separately.
+Build the Phase 4 search and paper-detail interface against the documented API. Connect filters, pagination, related results and Cytoscape.js graphs. Add explicit empty and unavailable states for semantic features so users can still select keyword search.

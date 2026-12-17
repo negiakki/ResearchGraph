@@ -22,12 +22,14 @@ class Settings(BaseSettings):
     bharatgen_batch_size: int = Field(default=2, ge=1, le=2)
     database_path: Path = BACKEND_DIR / "data" / "papers.sqlite3"
     vector_index_path: Path = BACKEND_DIR / "data" / "vector-index.npz"
+    query_cache_enabled: bool = False
+    query_cache_path: Path = BACKEND_DIR / "data" / "query-cache.sqlite3"
     cors_origins: tuple[str, ...] = (
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     )
 
-    @field_validator("database_path", "vector_index_path")
+    @field_validator("database_path", "vector_index_path", "query_cache_path")
     @classmethod
     def resolve_storage_path(cls, value: Path) -> Path:
         return (BACKEND_DIR / value.expanduser()).resolve()

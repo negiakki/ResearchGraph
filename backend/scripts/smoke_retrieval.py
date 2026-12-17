@@ -7,7 +7,7 @@ import httpx
 
 from app.core.config import Settings
 from app.services.embeddings.bharatgen import DIMENSION, BharatGenProvider, EmbeddingError
-from app.services.embeddings.index import Index, input_hash, paper_input
+from app.services.embeddings.index import Index
 
 SMOKE_QUERIES = {
     "English ML": "Methods for training deep neural networks with limited labeled data.",
@@ -24,14 +24,10 @@ def index_catalog(db: sqlite3.Connection, index: Index) -> dict[int, tuple[str, 
             "SELECT id, title, abstract, primary_category, original_url FROM papers"
         )
     }
-    entries = {}
-    for paper_id, digest in zip(index.paper_ids, index.input_hashes, strict=True):
-        paper = catalog.get(int(paper_id))
-        if paper is None or input_hash(paper_input(paper[0], paper[1])) != digest:
-            raise ValueError("Vector index and SQLite corpus disagree. Re-run indexing.")
-        title, _, category, url = paper
-        entries[int(paper_id)] = (title, category, url)
-    return entries
+    index.validate_mapping({paper_id: (data[0], data[1]) for paper_id, data in catalog.items()})
+    indexed = set(index.paper_ids.tolist())
+    return {paper_id: (title, category, url)
+            for paper_id, (title, _, category, url) in catalog.items() if paper_id in indexed}
 
 
 async def run(settings: Settings, queries: dict[str, str]) -> None:

@@ -36,8 +36,24 @@ The provider rejects invalid response models, row indices, dimensions and non-fi
 
 Each successful window persists paper IDs, indexing timestamps, SHA-256 input hashes and little-endian float32 vectors in SQLite. A single database manifest fixes the model and dimension. The export includes only vectors matching current paper content. It writes an atomic NPZ snapshot with sorted paper IDs, row hashes, index timestamps, model and dimension. Both query and paper vectors are L2-normalized before ranking with a dot product, so the scores are cosine similarities. Retrieval validates the snapshot against the SQLite catalog before using it.
 
-## Planned retrieval and graph flow
+## Phase 3 search and exploration
 
-The smoke CLI embeds queries and returns top-five cosine matches. A public search API, an independent keyword retrieval baseline and relevance judgments are future work.
+```mermaid
+flowchart LR
+    Client --> API["FastAPI catalog, search and graph routes"]
+    API --> Catalog[("SQLite metadata and FTS5")]
+    API --> Retrieval["In-memory NumPy retrieval"]
+    Retrieval --> Index["Validated paper snapshot"]
+    Retrieval --> Query["Query embedding service"]
+    Query --> B["BharatGen Param 2"]
+    Query -. optional .-> Cache[("Local query-cache SQLite")]
+    Retrieval --> Graph["NetworkX semantic graph and communities"]
+```
 
-A deterministic graph service will construct semantic edges over indexed neighbors and label them visibly. NetworkX will support graph processing and Cytoscape.js will handle browser interaction. Paper topics will use metadata or deterministic keywords. Citation edges require reliable source metadata.
+At startup the server loads the NPZ once and validates model identity, dimensions, finite unit vectors, paper IDs and input hashes against the catalog. Metadata filters select candidate rows before ranking or limiting. NumPy computes cosine similarity over those rows and uses paper ID to break score ties. A single lifespan-managed HTTP client serves query embeddings. Embedding calls and local retrieval are timed separately. Restart the API to adopt a newly exported paper index.
+
+FTS5 builds a title-and-abstract index on first startup. SQLite triggers keep it aligned with paper inserts, updates and deletes. The Unicode61 tokenizer treats combining marks as token characters. User text is split into quoted literal terms joined with OR. BM25 weights title and abstract hits 2:1. Lexical search has no translation or stemming step and has limited cross-language coverage on an English-dominant corpus. [SQLite FTS5](https://www.sqlite.org/fts5.html)
+
+Optional query caching is off by default. When enabled, the separate SQLite cache stores a model ID, SHA-256 hash of the whitespace-normalized query, vector dimension, normalized float32 vector and insertion time. It validates cached vectors on read. Bounded lock stripes prevent duplicate requests for concurrent cache misses for the same query within a process. The cache holds at most 1,000 successful vectors and can be removed independently of the paper index.
+
+Both graph modes compute pairwise cosine among at most 40 selected papers. Each node proposes its three strongest positive neighbours at or above the threshold, using stable paper IDs for ties. The union of proposals becomes weighted, undirected semantic edges. Isolates are retained. Weighted greedy modularity runs per connected component. Isolates become singleton communities. A community is labeled by its most common source categories, with its lowest paper ID determining the community identifier. Graph scope, threshold and corpus composition can all change the groupings. [NetworkX greedy modularity](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.community.modularity_max.greedy_modularity_communities.html)

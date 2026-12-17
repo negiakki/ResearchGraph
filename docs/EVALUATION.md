@@ -1,6 +1,27 @@
 # Retrieval evaluation
 
-Phase 2 records live model probes and qualitative smoke retrieval. Formal relevance judgments, baseline comparisons and retrieval metrics are pending.
+Phase 2 records live model probes and qualitative smoke retrieval. Phase 3 adds live endpoint timings and manual-judgment infrastructure. Formal relevance judgments and accuracy metrics remain pending.
+
+## Phase 3 live API timings
+
+One local Uvicorn run on December 17, 2026 used the existing 1,000-paper index, an active BharatGen key and query caching disabled. These are individual observations rather than a latency distribution.
+
+| Check | Observed service time | Local retrieval | Query embedding | Result |
+| --- | ---: | ---: | ---: | --- |
+| English semantic, limited-label neural-network query | 804.68 ms | 16.56 ms | 788.08 ms | [Neural Networks Against (and For) Self-Training](https://arxiv.org/abs/2401.00575) at cosine 0.779449 |
+| Equivalent Hindi semantic query | 322.41 ms | 8.32 ms | 314.06 ms | [Same first-ranked paper](https://arxiv.org/abs/2401.00575) at cosine 0.768457 |
+| Keyword query, `self-training limited labels` | 3.21 ms | 3.21 ms | — | [Leveraging Self-Training and Variational Autoencoder for Agitation Detection](https://arxiv.org/abs/2412.19254) at BM25 14.137822 |
+| English semantic, cs.LG and 2024, newest first | 257.63 ms | 3.53 ms | 254.07 ms | Five results, headed by [Deeply Learned Robust Matrix Completion](https://arxiv.org/abs/2501.00677) at cosine 0.646891 |
+
+The compare endpoint returned five results per mode with 255.05 ms semantic and 5.06 ms keyword service time for the English query. The related-paper request returned ten neighbours in 15.14 ms over local HTTP. Search landscape returned 24 nodes, 50 edges and three communities in 335.65 ms over local HTTP. Paper neighbourhood returned 24 nodes, 54 edges and four communities in 17.95 ms over local HTTP. Both graph checks used a 0.65 cosine threshold.
+
+Disabling the provider key in a separate application instance returned HTTP 503 for uncached semantic search. Keyword search, paper lookup, related papers and paper neighbourhood all returned HTTP 200 on the retained paper index. Cache hits and failed requests were verified through automated tests using a mock transport.
+
+## Manual judgment format
+
+`backend/evaluation/queries.jsonl` contains one query per line, with `id`, `query`, `language`, `topic`, `relevant_paper_ids`, optional `judgment_notes` and an optional `relevance_set_complete` flag. The stored queries are unjudged, represented by null relevance IDs. When judging, use IDs from the frozen catalog and record the corpus version, scope and rationale. Keep unjudged queries out of metric calculations.
+
+`app.services.evaluation` provides Precision@K, Recall@K, MRR and wall-clock latency helpers. Precision uses K as its denominator. Recall is undefined until the relevance set is declared complete and has at least one item. Report a pooled set only with its scope clearly defined. The observed BM25 and cosine values use different scales and do not measure accuracy.
 
 ## Live BharatGen checks
 

@@ -1,29 +1,68 @@
+import logging
+import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+import httpx
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from app.api.exploration import router as exploration_router
 from app.api.health import router as health_router
 from app.core.config import Settings
 from app.db.database import initialize_database
+from app.db.papers import PaperRepository
+from app.services.embeddings.bharatgen import BharatGenProvider, EmbeddingError
+from app.services.search.query_cache import QueryCache, QueryEmbeddings, SearchUnavailable
+from app.services.search.retrieval import PaperNotFound, Retrieval
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings if settings is not None else Settings()
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         initialize_database(settings.database_path)
-        yield
+        cache = None
+        if settings.query_cache_enabled:
+            try:
+                if settings.query_cache_path in (settings.database_path, settings.vector_index_path):
+                    raise ValueError("Use a separate query cache path")
+                cache = QueryCache(settings.query_cache_path)
+            except (OSError, ValueError, sqlite3.Error):
+                logger.warning("The optional query embedding cache could not initialize")
+        async with httpx.AsyncClient() as client:
+            try:
+                provider = BharatGenProvider(settings, client)
+            except EmbeddingError:
+                provider = None
+            application.state.retrieval = Retrieval(
+                PaperRepository(settings.database_path), settings.vector_index_path,
+                QueryEmbeddings(provider, cache),
+            )
+            yield
 
-    application = FastAPI(title="ResearchGraph", version="0.1.0", lifespan=lifespan)
+    application = FastAPI(title="ResearchGraph", version="0.3.0", lifespan=lifespan)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type"],
     )
     application.include_router(health_router)
+    application.include_router(exploration_router)
+
+    @application.exception_handler(PaperNotFound)
+    async def paper_not_found(_: Request, error: PaperNotFound) -> JSONResponse:
+        return JSONResponse(status_code=404, content={"detail": str(error)})
+
+    @application.exception_handler(SearchUnavailable)
+    async def search_unavailable(_: Request, error: SearchUnavailable) -> JSONResponse:
+        return JSONResponse(status_code=503, content={"detail": str(error)})
+
     return application
 
 
