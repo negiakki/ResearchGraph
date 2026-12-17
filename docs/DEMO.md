@@ -1,15 +1,19 @@
-# ResearchGraph demonstration
+# ResearchGraph demo
 
-Start FastAPI and the Next.js workspace using the [README commands](../README.md). Open the workspace at `http://127.0.0.1:3000`. Check that the sidebar reports backend connectivity.
+Allow about **2 minutes 35 seconds**. Start the local API and frontend. Check Library shows 1,000 papers and the graph opens from a paper before recording. Confirm BharatGen availability shortly before the presentation.
 
-1. Search Discover in semantic mode using “Methods for training deep neural networks with limited labeled data.” Open the first paper's details and show its original abstract, source link and cosine-ranked related papers.
-2. Search “कम लेबल वाले डेटा से गहरे न्यूरल नेटवर्क को प्रशिक्षित करने के तरीके।” Open **Explore research landscape** from the results. Use the community inspector, then select a paper in the canvas or the accessible Papers list.
-3. Open **Explore neighbourhood** from the paper details. Pan, zoom, fit and reset the graph. Point to the semantic similarity legend. Use **Back to landscape** to return to the previous search context.
-4. Open Library. Filter to cs.RO and publication year 2024. Navigate to the next page, open a paper and inspect its related papers.
-5. Open Benchmark and compare the English query. Show both ranked lists and their measured latency. Explain the score units independently and reserve accuracy claims for the human-judged evaluation phase.
+| Time | What to show and say |
+| --- | --- |
+| 0:00–0:20 | Open Discover. “A student may know what they want to learn but describe it in different words or a different language from the paper. ResearchGraph helps them find and explore Computer Science literature.” |
+| 0:20–0:43 | Search **How can machine learning models learn from limited labelled data?** in Semantic mode. Open a result. “BharatGen Param 2 embeds the query and stored titles and abstracts in the same space. We rank by cosine and link to the original arXiv paper.” |
+| 0:43–1:08 | Search **कम लेबल वाले डेटा से मशीन लर्निंग मॉडल कैसे सीख सकते हैं?** and **Kam labelled data se machine learning model kaise train karein?** “These express the same need in Hindi and Hinglish. Here are the results this run returned.” Mention any agreement you can see. |
+| 1:08–1:40 | Open **Explore research landscape**, hover a node, and select a community. Open a paper neighbourhood. “Nodes are papers. Edges measure embedding similarity. Citation links would require separate source data. Paper neighbourhoods reuse stored vectors.” |
+| 1:40–2:12 | Open Benchmark and compare the English query. Point to both ranked lists and their timings. “BM25 matches terms while BharatGen retrieves by embedding similarity. The scores use different scales.” |
+| 2:12–2:35 | “Our sample contains 1,000 arXiv papers from eight Computer Science categories, all from December 2023 or 2024. It covers titles and abstracts. Human relevance evaluation and more representative sampling are the next steps. Live semantic queries depend on BharatGen access.” |
 
-If BharatGen is unavailable, use the explicit keyword action in Discover and continue the demo through Library and paper neighbourhoods. Those graph views depend on access to the retained local paper index. The query cache stays disabled unless retention is permitted.
+## Backup when BharatGen is unavailable
 
-Phase 4 browser captures are stored locally in `backend/data/phase4-screenshots/`. They depict actual local API data.
-
-The production browser check on December 17, 2026 returned a 24-node Hindi search landscape with 48 semantic edges and five communities. Its selected paper neighbourhood returned 24 nodes, 56 edges and four communities. Benchmark returned eight papers per method in one English check, with 448 ms for semantic retrieval and 23 ms for BM25. These times are individual observations.
+1. Say “Live semantic requests are unavailable.” Show the unavailable state only if it appears or describe the result of the latest real probe.
+2. Select the explicit keyword option. Run the English query in BM25 mode and open a paper in Library. If the matching retained index is permitted and available, show a live paper neighbourhood.
+3. Use the README landscape screenshot and [recorded Phase 5 results](PHASE5_RESULTS.md) to explain the English, Hindi, and Hinglish workflow. Label these as previously captured or measured evidence. The comparison times describe the recorded run.
+4. If the retained index is unavailable, present the recorded graph screenshot and demonstrate the live Library and BM25 search.

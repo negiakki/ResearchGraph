@@ -1,5 +1,7 @@
 # Retrieval evaluation
 
+Phase 5 completed a live, unjudged comparison of six research needs in English, Hindi, and Hinglish. It measured rank overlap, top-1 agreement, coverage, and request latency. [Phase 5 query set, ranked results, and observations](PHASE5_RESULTS.md)
+
 ## Phase 4.1 manual regression observations
 
 Live browser requests against the unchanged 1,000-paper corpus returned 24 candidates for each semantic query below. These observations describe retrieval order and the interface warning. Human relevance judgments and accuracy measures remain Phase 5 work.

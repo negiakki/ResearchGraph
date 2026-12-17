@@ -2,7 +2,16 @@
 
 ## Overview and current phase
 
-ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 4.1 was verified on December 17, 2026.
+ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 5 completed the deadline-prioritized evaluation and submission documentation on December 17, 2026.
+
+## Phase 5 submission readiness
+
+- One live BharatGen probe around 20:20 IST returned HTTP 200 in 1,993 ms and validated 2,048 dimensions. Provider access is time-dependent. Check it before the live demonstration.
+- Completed 18 semantic and 18 BM25 searches across six needs in English, Hindi, and Hinglish. Mean pairwise semantic overlap was 3.94 of 5 and 8.06 of 10 with 12/18 first-result agreements. BM25 overlap was 0.78 and 1.94 with 3/18 agreements. Median service time was 351.92 ms semantic and 21.00 ms BM25. No human relevance labels were collected. The query cache was explicitly disabled. [Full results](docs/PHASE5_RESULTS.md)
+- The 1,000 SQLite vectors and exported NPZ matched the Phase 4.1 checksums. SQLite integrity passed.
+- Verified 56 backend tests, 3 frontend tests, dependency consistency, TypeScript checking, and the Next.js production build.
+- The README documents fresh-clone reproduction, local artifact requirements, limitations, and the API dependency. The demo includes a timed script and an outage plan. [README](README.md) · [Demo](docs/DEMO.md)
+- Local branch `master` tracks `origin/master` at the existing [GitHub repository](https://github.com/negiakki/ResearchGraph). Synchronization of the local Phase 4.1 and Phase 5 checkpoints awaits repository confirmation.
 
 ## Phase 4.1 refinements
 
@@ -63,8 +72,8 @@ Open [ResearchGraph](http://127.0.0.1:3000). Configure a different public FastAP
 
 ## Latest Git checkpoint
 
-`phase-4.1` labels `fix: refine research search and graph usability`. Run `git log -1 phase-4.1` to display its hash.
+`phase-5` labels `docs: prepare hackathon evaluation and demo`. Run `git log -1 phase-5` to display its hash.
 
 ## Next phase
 
-Freeze the evaluation query set, collect human relevance judgments against the existing corpus, and report retrieval quality and timing for the two modes. Use the Phase 4 demo walkthrough as the basis for later submission preparation.
+Confirm the GitHub remote, then synchronize the verified checkpoints. Use the timed demo script and submit via the organizer's portal. Human relevance judgments and broader corpus coverage are follow-up work.

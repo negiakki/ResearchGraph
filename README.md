@@ -2,11 +2,51 @@
 
 **Discover Research. Connect Knowledge.**
 
-ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. Its dark workstation provides English and Hindi search, an interactive semantic graph, a paginated arXiv library, and a side-by-side retrieval comparison.
+ResearchGraph is a multilingual workstation for finding and exploring computer science literature. It was built for the BharatGen Embeddathon and runs locally on a 1,000-paper arXiv sample.
 
-## Local setup
+## Problem and approach
 
-Requirements are Python 3.11 or newer and Node.js 20.9 or newer with npm. Run from the repository root in PowerShell.
+Researchers entering an unfamiliar field may describe their question in a different language or vocabulary from the papers they need. ResearchGraph uses BharatGen Param 2 to put a query and each paper's title and abstract in the same embedding space. It ranks by cosine similarity and uses the stored vectors to show nearby papers and graph communities. An independent SQLite FTS5 BM25 mode provides a lexical baseline.
+
+- **Discover** supports English, Hindi, and exploratory Hinglish queries, search modes, category and year filters, source links, and paper details.
+- **Explore** shows a semantic landscape for a query or a neighbourhood centred on a paper, with community highlights and accessible paper navigation.
+- **Library** browses the arXiv metadata with pagination and filters.
+- **Benchmark** displays semantic and BM25 rankings and timings side by side. The two scores have separate scales.
+
+![ResearchGraph's search landscape and community inspector, captured during Phase 4 browser verification](docs/images/research-landscape.png)
+
+*Phase 4 browser capture using real results. Treat this screenshot as recorded evidence during a demo.*
+
+## Architecture and stack
+
+```mermaid
+flowchart LR
+    Browser["Next.js workstation"] --> API["FastAPI"]
+    Arxiv["arXiv Atom API"] --> Ingest["Metadata ingestion"]
+    Ingest --> DB[("SQLite catalog and FTS5")]
+    DB --> Indexer["Paper embedding and checkpoints"]
+    Indexer <-->|"Titles and abstracts"| Model["BharatGen Param 2 Embedding"]
+    Indexer --> NPZ[("Local NumPy paper index")]
+    API --> DB
+    API --> NPZ
+    API <-->|"Semantic query only"| Model
+    API --> Graph["Cosine links and NetworkX communities"]
+    Graph --> Browser
+```
+
+The interface uses Next.js, React, TypeScript, Tailwind CSS, Geist, Lucide, Zod, and Cytoscape.js. The backend uses Python, FastAPI, Pydantic, Uvicorn, HTTPX, SQLite FTS5, NumPy, and NetworkX. [Architecture details](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md)
+
+### BharatGen integration
+
+BharatGen Param 2 Embedding (`param2-embedding`) is the sole AI model. Paper indexing embeds each title and abstract and stores a **2,048-dimensional** normalized vector. Search, comparison, and search landscapes embed the user's query on demand through FastAPI. The probe and smoke-retrieval CLIs and Phase 5 evaluation also make query embedding requests. BM25, paper browsing, graph algorithms, and stored-paper neighbourhoods use local data. Private keys stay on the server. Persistent query caching is disabled by default and was disabled for the evaluation.
+
+## Dataset
+
+The sample contains **1,000 arXiv papers** across eight Computer Science primary categories: cs.AI, cs.CL, cs.CR, cs.CV, cs.DS, cs.LG, cs.RO, and cs.SE. Each category has 125 records. All papers date from **December 2023 (496)** or **December 2024 (504)**. Filling each annual quota from the newest papers produced strong temporal bias: **67%** of the corpus is dated December 27–31. Retrieval uses titles, abstracts, and metadata. It does not index full-text PDFs. [Corpus audit and data source](docs/CORPUS_AUDIT.md)
+
+## Run from a fresh clone
+
+Install Python 3.11+ with SQLite FTS5, Node.js 20.9+, and npm. From the repository root in PowerShell:
 
 ```powershell
 python -m venv backend/.venv
@@ -14,103 +54,45 @@ backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
 ```
 
-Start the backend in one terminal.
+Start the backend in one terminal and the frontend in another:
 
 ```powershell
+# Backend, from the repository root
 Set-Location backend
-.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Start the frontend in another terminal from the repository root.
-
 ```powershell
+# Frontend, from the repository root
 npm --prefix frontend run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [ResearchGraph](http://127.0.0.1:3000). The sidebar shows backend connectivity. You can also open the [health endpoint](http://127.0.0.1:8000/health) directly. On macOS and Linux, use `backend/.venv/bin/python` from the root and `.venv/bin/python` from the backend directory.
+Open [ResearchGraph](http://127.0.0.1:3000) or [FastAPI docs](http://127.0.0.1:8000/docs). On macOS and Linux, use `.venv/bin/python` in place of the Windows virtual-environment executable and `cd` to change directories. The public API origin defaults to `http://127.0.0.1:8000` and can be set using `frontend/.env.example` as a template.
 
-## Configuration
-
-The web app, health endpoint and arXiv ingestion work without credentials. For embeddings, copy `backend/.env.example` to the Git-ignored `backend/.env` and set `BHARATGEN_API_KEY` privately. Environment variables take precedence. Relative storage paths resolve under `backend/`. Blank storage values use `backend/data/papers.sqlite3` and `backend/data/vector-index.npz`. `CORS_ORIGINS` accepts a JSON array of exact frontend origins.
-
-The BharatGen provider defaults to a 30-second timeout, two concurrent requests and two texts per batch. It verifies the configured endpoint against the supplied official URL before sending credentials. Set `BHARATGEN_BATCH_SIZE=1` for single-text requests.
-
-The frontend uses `NEXT_PUBLIC_API_BASE_URL` from its environment or `frontend/.env.local` and defaults to `http://127.0.0.1:8000`. Copy `frontend/.env.example` for a local override. This setting is public and holds only the API origin. Changing it for a production build requires rebuilding the frontend.
-
-The query embedding cache is disabled by default. If organizers permit retention, set `QUERY_CACHE_ENABLED=true`. The separate local SQLite file defaults to `backend/data/query-cache.sqlite3`. It stores up to 1,000 model-tagged normalized vectors keyed by hash of whitespace-normalized query text. It stores no raw query text. Entries persist until evicted by newer inserts or deleted. Stop the API before removing the cache file.
-
-## Search and graphs
-
-| Route | Workspace |
-| --- | --- |
-| `/` | Discover with semantic and BM25 search, category and year filters, and paper details |
-| `/explore` | Search landscape with node selection, community highlighting and graph controls |
-| `/explore?paper=<id>` | Paper neighbourhood from the stored index |
-| `/library` | Browse paginated papers with category and year filters |
-| `/benchmark` | Compare two ranked lists and their measured latencies |
-
-Graph controls apply node count and similarity threshold explicitly. Zoom, fit, reset, fullscreen, label visibility and coloring are local interactions. The Papers tab provides a keyboard-accessible alternative to the graph canvas. Edges visualize measured semantic similarity. See the [demonstration walkthrough](docs/DEMO.md).
-
-Discover searches the [Computer Science corpus](docs/CORPUS_AUDIT.md). When every returned semantic score is below the provisional **0.60** cosine threshold, Discover keeps the whole result set and shows a low-similarity notice. Set `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD` in `frontend/.env.local` to override the threshold with a number from −1 to 1. Restart the frontend after editing the environment and rebuild for production. The threshold is a display heuristic that requires calibration with judged queries. BM25 uses its own score scale.
-
-Open [the API documentation](http://127.0.0.1:8000/docs) after starting Uvicorn. The [frontend integration contract](docs/API_CONTRACT.md#frontend-integration) describes result, filter, Cytoscape.js and error payloads. The API validates the paper index at startup and reuses it until restart. It builds SQLite's FTS5 index automatically from the existing titles and abstracts.
-
-```powershell
-Invoke-RestMethod http://127.0.0.1:8000/api/stats
-Invoke-RestMethod http://127.0.0.1:8000/api/search -Method Post -ContentType 'application/json' -Body '{"query":"self-training limited labels","mode":"keyword"}'
-```
-
-Uncached queries that require a new semantic vector need working BharatGen access. Discover shows a service error and offers an explicit switch to keyword search. Library stays available. Related papers and paper neighbourhood graphs use the locally retained paper index, subject to retention permission.
-
-To reproduce live Phase 3 checks with the API running and the verified corpus present, run `.venv/Scripts/python.exe -m scripts.verify_search_api` from `backend/`. It performs real query embedding calls and separately tests the same application with the provider key disabled.
-
-## Verification
-
-```powershell
-Push-Location backend
-.venv/Scripts/python.exe -m pytest
-Pop-Location
-npm --prefix frontend run typecheck
-npm --prefix frontend run build
-```
-
-## Ingest, index and verify
-
-Run these commands from the repository root in PowerShell. The live probe uses a synthetic sample and the three sanity-check texts. Ingestion downloads descriptive metadata only. The index and retrieval commands use the local configured paths.
-
-```powershell
-Set-Location backend
-.venv/Scripts/python.exe -m scripts.probe_bharatgen
-.venv/Scripts/python.exe -m scripts.ingest_arxiv
-.venv/Scripts/python.exe -m scripts.index_embeddings
-.venv/Scripts/python.exe -m scripts.smoke_retrieval
-```
-
-The pilot targets six primary-category papers in each of eight CS categories. To reproduce the expanded coverage, run the following commands after the pilot. The arXiv API is live, so subsequent runs can collect a different set of records. Run one ingestion process at a time. The script uses one connection, waits at least 3.1 seconds between requests, and caches Atom responses under `backend/data/arxiv-cache` for 24 hours. Run `scripts.ingest_arxiv --help` for category, date, database, cache and refresh options. [arXiv API terms](https://info.arxiv.org/help/api/tou.html) · [arXiv API manual](https://info.arxiv.org/help/api/user-manual.html)
+A fresh clone starts with an empty catalog. Download arXiv metadata without a BharatGen key by running the commands below from `backend/`. The historical windows and quotas are reproducible. arXiv metadata, revisions and API availability can change the exact records.
 
 ```powershell
 .venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 62 --from-date 2023-01-01 --to-date 2023-12-31
 Start-Sleep -Seconds 4
 .venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 63 --from-date 2024-01-01 --to-date 2024-12-31
-.venv/Scripts/python.exe -m scripts.index_embeddings
-.venv/Scripts/python.exe -m scripts.smoke_retrieval
 ```
 
-Run `scripts.index_embeddings` again to resume after interruption or add newly ingested papers. The SQLite checkpoint saves completed vectors and the matching input hashes. A successful export writes a NumPy index with model, dimension and paper-row mapping. Reruns skip unchanged inputs and retry unresolved papers. Model-generated vectors and downloaded metadata are stored locally. Get organizer permission before distributing the embeddings.
+For semantic features, copy `backend/.env.example` to the ignored `backend/.env` and supply a valid BharatGen key privately. Generate a matching index with `.venv/Scripts/python.exe -m scripts.index_embeddings` from `backend/`, then start or restart FastAPI. The resumable indexer sends titles and abstracts to the provider. Alternatively, use a matching local catalog and paper index where retention and access are permitted. The SQLite database, NumPy index, query cache, and credentials are excluded from the repository. An exact reproduction of the recorded rankings needs the verified catalog and matching vectors.
 
-## Model calls and credits
+| Local data and access | Available features |
+| --- | --- |
+| Ingested paper catalog | Library, metadata, and BM25 search |
+| Catalog plus matching retained paper index | Stored-paper neighbours and neighbourhood graphs |
+| Catalog, index, and active BharatGen credential | New semantic queries, search landscapes, and live comparison |
 
-BharatGen Param 2 Embedding is the only model. The following pathways call the official HTTPS embeddings endpoint through the provider.
+## Evaluation and demonstration
 
-- `scripts.index_embeddings` sends `Title: …\n\nAbstract: …` for new or changed arXiv papers.
-- `scripts.smoke_retrieval` sends the four built-in search queries or the text passed to `--query`. Ranking uses local cosine similarity.
-- `scripts.probe_bharatgen` sends a sample and the three synthetic cross-language sanity-check texts, then verifies a two-text batch. The probe reports timing and validation results while keeping keys and vectors private.
-- `POST /api/search` in semantic mode, `POST /api/search/compare`, and `POST /api/graph/search` send the whitespace-normalized query when a query embedding is needed and no permitted cached vector matches. The live verification script exercises these endpoints. Keyword search, related papers, paper neighbourhood graphs and community detection make no model calls.
+Phase 5 compares English, Hindi, and Hinglish formulations of six information needs. The recorded metrics are top-5 and top-10 overlap, exact first-result agreement, and measured latency. The experiment uses unjudged queries, so the observations measure ranking consistency and coverage. [Evaluation protocol and earlier observations](docs/EVALUATION.md) · [Phase 5 ranked results and timings](docs/PHASE5_RESULTS.md) · [2–3 minute demo and outage plan](docs/DEMO.md)
 
-The API returned 2,048 finite JSON floating-point values per vector. The two-input batch returned indexed results in input order. Response shape, observed latency, similarity checks and limitations are recorded in [evaluation](docs/EVALUATION.md).
+Across 18 cross-language pairs, semantic retrieval shared **3.94 of the top five** and **8.06 of the top ten** on average, with **12/18** matching first results. BM25 shared **0.78** and **1.94** respectively, with **3/18** matching first results. BM25 returned no matches for the six Hindi queries in this English-language sample. Median backend service time was **352 ms semantic** and **21 ms BM25**. These are observations from one live run.
 
-Paper identifiers, titles, abstracts, authors, categories and dates come from arXiv descriptive metadata. Paper links point to the original arXiv records. [arXiv API terms and metadata attribution](https://info.arxiv.org/help/api/tou.html)
+## Limitations and future work
 
-ResearchGraph uses Next.js, React, TypeScript, Tailwind CSS, PostCSS, Cytoscape.js, Lucide, Geist and Zod on the frontend. The backend uses Python, FastAPI, Pydantic Settings, Uvicorn, SQLite, HTTPX, pytest, NumPy and NetworkX.
+The dataset covers a temporally concentrated Computer Science sample. Broad or out-of-domain queries can return weak matches. Discover's **0.60** low-similarity warning is provisional, configurable through `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD`, and requires calibration against judged queries. Cosine is a similarity score. Semantic graph edges represent measured similarity, while citations would require separate verified references. Communities are graph-local groupings. New semantic queries depend on the external BharatGen API. When access is unavailable, the app offers explicit BM25 recovery and can use permitted local paper vectors for neighbourhoods.
 
-See [project status](PROJECT_STATUS.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [API contract](docs/API_CONTRACT.md) and [evaluation plan](docs/EVALUATION.md).
+Future work includes human relevance judgments, calibration, broader sampling across months and categories, and verified citation links if suitable metadata becomes available. [Project status](PROJECT_STATUS.md)
