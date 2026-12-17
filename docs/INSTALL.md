@@ -5,7 +5,7 @@ The Windows x64 release candidate was verified with Python 3.11.9, Node 24.16.0 
 Clone the V2 branch once published. Until then, use the supplied local V2 checkout. Git contains source and historical evaluation evidence. It contains no model weights, ready-to-run SQLite corpus, or vector index.
 
 ```powershell
-git clone --branch v2-independent --single-branch https://github.com/negiakki/ResearchGraph.git
+git clone --branch independent-v2 --single-branch https://github.com/negiakki/ResearchGraph.git
 Set-Location ResearchGraph
 npm --prefix frontend ci
 Set-Location backend

@@ -67,9 +67,9 @@ The frozen 10,000-paper run measured 42 queries per mode, with median service la
 
 Titles, abstracts and metadata are indexed. The corpus covers Computer Science and keeps the original December cohorts, which skew the 2023 and 2024 totals. Cross-language agreement describes rankings. Human relevance judgments and rank-ten coverage remain future work. Additional roadmap items include multilingual lexical support, greater temporal coverage, and release artifact provenance. Browser saves and trails are tied to the local browser profile and origin.
 
-## Model and data attribution
+## Source license and third-party attribution
 
-V2 uses [intfloat multilingual E5-small](https://huggingface.co/intfloat/multilingual-e5-small) under the upstream model's MIT terms and [ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE). Metadata comes from [arXiv](https://info.arxiv.org/help/api/tou.html). Papers link back to arXiv. See the [licensing and release audit](docs/PHASE9.md#licensing-and-artifacts) for model and corpus distribution conditions.
+The original ResearchGraph source code is available under the [MIT License](LICENSE), copyright 2026 Akshat Negi. Third-party software, model weights, and research data retain their own terms. The V2 setup downloads [intfloat multilingual E5-small](https://huggingface.co/intfloat/multilingual-e5-small) under the upstream model's MIT terms, installs [ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE) and other separately licensed dependencies, and retrieves descriptive metadata under the [arXiv API terms](https://info.arxiv.org/help/api/tou.html). Paper links point back to arXiv. See the [license and attribution details](docs/PHASE9.md#licensing-and-artifacts).
 
 ## Historical V1 integration
 

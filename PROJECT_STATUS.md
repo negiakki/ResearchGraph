@@ -6,6 +6,7 @@ ResearchGraph is a multilingual literature discovery and graph exploration frame
 
 ## Phase 09 evaluation and freeze
 
+- Release preparation added the MIT license for original source and aligned the installation and publishing commands to the proposed `independent-v2` remote branch. Publication awaits approval. Third-party materials retain their own terms.
 - Revalidated the seed, pilot and 10,000-paper index, their mappings and checkpoints, and the pinned quantized E5-small files. The final production smoke passed with external requests blocked, including related-paper lookup, both graph modes, saved papers, citation export, history, mobile statistics and semantic error recovery.
 - Preserved the full 419-pair review pool and published the grades for 25 blinded title-and-abstract pairs across three English case studies. The AI-assisted sample has no independent human review. Rank-ten relevance metrics remain pending. Confirmed all six tested Hindi BM25 misses have zero shared FTS terms and Hybrid retained their semantic ordering.
 - Rechecked all 64 backend and six frontend tests, dependency consistency, TypeScript and the Webpack build. Verified GitHub master at the original submission SHA, with no configured key matches or generated model and corpus files in the release changes. No remote was modified.

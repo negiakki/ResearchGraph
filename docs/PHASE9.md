@@ -51,16 +51,18 @@ Live read-only GitHub refs showed `master` at `fbea08b43087cc417c751ebb64dd9ff3b
 - The pinned multilingual E5-small repository marks the model and its bundled ONNX export MIT. Preserve the applicable copyright/license notice when distributing model files. Prefer the verified downloader to mirroring weights. [Pinned model card](https://huggingface.co/intfloat/multilingual-e5-small/tree/614241f622f53c4eeff9890bdc4f31cfecc418b3) · [ONNX Runtime license](https://github.com/microsoft/onnxruntime/blob/main/LICENSE)
 - The installed frontend manifests report MIT for Next.js, React, Tailwind, Cytoscape and Zod, ISC for Lucide and OFL-1.1 for Geist. Backend package metadata reports MIT for FastAPI, Pydantic, ONNX Runtime and pytest, BSD-3-Clause for Uvicorn, HTTPX and NetworkX, Apache-2.0 for tokenizers, and BSD-3-Clause with additional bundled notices for NumPy. Preserve distributed dependencies' notices.
 - arXiv's API terms place its descriptive metadata, including API abstracts, under CC0. That provision covers metadata; paper PDFs, full text and external assets retain their own terms. The reviewed local pipeline used arXiv titles and abstracts, so the corpus is a candidate for release after source provenance and the artifact notice are checked. Derived E5 vectors come from those inputs. Keep a separate provenance, model revision and licensing notice with any redistribution. This audit leaves both the SQLite and NPZ unpublished, and the V1 BharatGen files stay local pending retention or distribution authorization. [arXiv API terms and metadata scope](https://info.arxiv.org/help/api/tou.html)
-- This checkout has no project-level license file. Confirm the project owner's intended source license before making an open-source release. The initial release should contain source, notices, setup and reproducible ingestion instructions. Publish approved binaries separately with SHA-256 and provenance only after review.
+- Original ResearchGraph source code is licensed under MIT, copyright 2026 Akshat Negi. Upstream models, dependencies and research data keep their own licensing and attribution terms. The proposed branch contains source, notices and evaluation documentation. Model weights, corpora and vector indexes remain local. [Project license](../LICENSE)
 
-After approval, the following commands publish a distinct V2 branch and tag from the frozen development HEAD and prepare a draft. They leave the default V1 branch intact. Review the draft before making it public. These commands have not been run.
+After approval, publish the local V2 branch as `independent-v2`. The command targets only that remote branch and preserves the V1 default branch.
 
 ```powershell
-git switch codex/post-submission-development
-git push origin HEAD:refs/heads/v2-independent
-git tag -a v2.0.0 -m "ResearchGraph V2 independent edition"
-git push origin refs/tags/v2.0.0
-gh release create v2.0.0 --repo negiakki/ResearchGraph --verify-tag --draft --title "ResearchGraph V2 independent edition"
+git push origin refs/heads/codex/post-submission-development:refs/heads/independent-v2
+```
+
+Optional, with separate approval, publish the existing local tag that points to the preserved V1 submission.
+
+```powershell
+git push origin refs/tags/submission-embeddathon:refs/tags/submission-embeddathon
 ```
 
 ## Three-minute offline demo
