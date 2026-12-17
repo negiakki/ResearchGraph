@@ -6,7 +6,23 @@ Started **2026-12-17T20:21:15+05:30** on the verified 1,000-paper index. A separ
 
 [Query set](../evaluation/queries.jsonl) fixes English, Hindi, and Hinglish wording for six information needs. Each query requested top 10, relevance sort, and no category or date filters. The first five form the top-5 list. The existing FastAPI search endpoint ran in-process, with real BharatGen requests for semantic retrieval and SQLite FTS5 for BM25. The persistent query cache was explicitly disabled. The [recorded outputs](../evaluation/product_outputs.jsonl) contain paper IDs, titles, links, and timing observations.
 
-Overlap counts shared arXiv IDs between the two returned prefixes. Top-1 agreement counts identical first-ranked paper IDs. Empty results contribute zero overlap and no top-1 agreement. The comparisons describe consistency and coverage across these queries. Human relevance labels were unavailable, so no accuracy, precision, recall, or MRR is reported.
+Overlap counts shared arXiv IDs between the two returned prefixes. Top-1 agreement counts identical first-ranked paper IDs. Empty results contribute zero overlap and no top-1 agreement. These comparisons describe cross-language consistency and coverage. Relevance precision is measured separately on six English semantic queries.
+
+## English semantic relevance
+
+The project owner supplied [AI-assisted title-and-abstract judgments](../evaluation/english_relevance_top5_completed.csv) for the five semantic hits per query. A result is relevant if it directly addresses the research question or provides a substantially useful method for answering it. Tangential results and results addressing another research task are nonrelevant. Paper-level developer review is unconfirmed. Query IDs, ranks, paper IDs, and scoring were verified. No independent expert assessment was conducted.
+
+| English query | Relevant at 5 | Precision@5 |
+| --- | ---: | ---: |
+| Limited labelled data | 3/5 | 60% |
+| Robotic manipulation from demonstrations | 4/5 | 80% |
+| Phishing detection | 3/5 | 60% |
+| Low-resource machine translation | 0/5 | 0% |
+| Object detection | 2/5 | 40% |
+| Shortest-path algorithms | 4/5 | 80% |
+| **Overall** | **16/30** | **53.33% macro** |
+
+BM25 relevance judgments were not collected, so these labels support a semantic Precision@5 estimate only. The corpus has 1,000 papers, all from December 2023 or December 2024. The judged sample is small and covers titles and abstracts only. Closely related tasks can be hard to distinguish, as the translation and object-detection results illustrate. New semantic queries require BharatGen API availability.
 
 ## Cross-language agreement
 

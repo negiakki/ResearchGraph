@@ -1,10 +1,10 @@
 # Retrieval evaluation
 
-Phase 5 completed a live, unjudged comparison of six research needs in English, Hindi, and Hinglish. It measured rank overlap, top-1 agreement, coverage, and request latency. [Phase 5 query set, ranked results, and observations](PHASE5_RESULTS.md)
+Phase 5 measured rank overlap, first-result agreement, coverage, and latency for six research needs in English, Hindi, and Hinglish. A separate AI-assisted title-and-abstract assessment of six English semantic top fives yielded **53.33% Precision@5** (16/30). Paper-level developer review is unconfirmed and there was no independent expert assessment. Equivalent BM25 relevance labels were not collected. [Phase 5 rankings, relevance, and timings](PHASE5_RESULTS.md)
 
 ## Phase 4.1 manual regression observations
 
-Live browser requests against the unchanged 1,000-paper corpus returned 24 candidates for each semantic query below. These observations describe retrieval order and the interface warning. Human relevance judgments and accuracy measures remain Phase 5 work.
+Live browser requests against the unchanged 1,000-paper corpus returned 24 candidates for each semantic query below. These earlier observations describe retrieval order and the interface warning.
 
 | Query | Best cosine | Observation |
 | --- | ---: | --- |
@@ -16,7 +16,7 @@ Live browser requests against the unchanged 1,000-paper corpus returned 24 candi
 
 The warning uses the highest cosine among the returned papers. Calibrate this display heuristic with judged in-domain, ambiguous and out-of-domain queries before using it to interpret relevance. The [corpus audit](CORPUS_AUDIT.md) describes the strong date and category selection effects to account for in Phase 5.
 
-Phase 2 records live model probes and qualitative smoke retrieval. Phase 3 adds live endpoint timings and manual-judgment infrastructure. Formal relevance judgments and accuracy metrics remain pending.
+Phase 2 records live model probes and qualitative smoke retrieval. Phase 3 adds live endpoint timings and manual-judgment infrastructure.
 
 ## Phase 3 live API timings
 

@@ -17,7 +17,8 @@ ResearchGraph is a multilingual literature discovery and graph exploration frame
 
 - The README enumerates Param 2 call sites and their endpoint, input, batching, and dimensions. The existing backend is the sole model caller.
 - The [evaluation directory](evaluation/) contains all 18 fixed queries, 36 observed outputs, timing and agreement references, and a 30-row English semantic top-five sheet with a standard-library Precision@5 scorer.
-- Relevance fields remain blank pending human review. Retrieval accuracy is the outstanding submission requirement.
+- The original blank sheet is preserved. The separate [completed sheet](evaluation/english_relevance_top5_completed.csv) yielded **53.33% macro Precision@5** on six English semantic queries (16/30). The project owner supplied AI-assisted title-and-abstract judgments. Paper-level developer review is unconfirmed. No independent expert assessment or equivalent BM25 relevance judgments were collected.
+- The evaluation and documentation are ready for submission with these qualifications. The score covers a small English sample from a 1,000-paper corpus concentrated in December 2023 and 2024. Abstract-based judgments can confuse closely related research tasks. New semantic queries still require BharatGen access.
 
 ## Phase 4.1 refinements
 
@@ -31,7 +32,7 @@ ResearchGraph is a multilingual literature discovery and graph exploration frame
 - **Discover (`/`)** supports English and Hindi semantic search, BM25 keyword search, category and year filters, result ordering and local expansion of the returned top 24. Results show abstracts, source links, source categories, measured latency and mode-specific scores.
 - **Explore (`/explore`, `/explore?paper=<id>`)** presents search landscapes and paper neighbourhoods using actual API graph responses. Cytoscape supports pan, zoom, node drag, selection, neighbour highlighting, fit, view reset, labels and fullscreen. The inspector includes a keyboard-operable list of graph papers, community focus and full paper details.
 - **Library (`/library`)** browses the 1,000-paper arXiv catalog with backend offset pagination, category counts and publication-year filters.
-- **Benchmark (`/benchmark`)** displays actual semantic and BM25 rankings, measured times and overlaps. Manual relevance judgments and formal evaluation remain Phase 5 work.
+- **Benchmark (`/benchmark`)** displays actual semantic and BM25 rankings, measured times and overlaps. The English semantic relevance assessment is documented separately.
 - The shell uses local Geist typography with Devanagari fallbacks, original node-link branding, Lucide controls, a persistent desktop sidebar and a mobile navigation drawer. The typed API client validates payloads, cancels superseded requests and shows actionable error states.
 
 ## Integration and data
@@ -82,4 +83,4 @@ Open [ResearchGraph](http://127.0.0.1:3000). Configure a different public FastAP
 
 ## Next phase
 
-Complete the human relevance sheet and record the measured Precision@5. Use the timed demo script and submit through the organizer's portal.
+Use the timed demo script and submit through the organizer's portal. Independent expert judging and matched BM25 relevance evaluation remain follow-up work.
