@@ -2,7 +2,7 @@
 
 **Discover Research. Connect Knowledge.**
 
-ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. The project starts with computer science literature. Phase 1 provides a local landing page, backend health endpoint and empty paper metadata store.
+ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. The local backend stores computer science papers from arXiv and can retrieve matching papers through a CLI. The web app currently shows service connectivity.
 
 ## Local setup
 
@@ -31,7 +31,9 @@ Open [ResearchGraph](http://127.0.0.1:3000). The landing page should display **B
 
 ## Configuration
 
-Defaults work without an environment file. For overrides, copy `backend/.env.example` to `backend/.env`. Environment variables take precedence. Relative storage paths resolve under `backend/`. Blank storage values use `backend/data/papers.sqlite3` and `backend/data/vector-index.npz`. Only the SQLite file is created by the application in Phase 1. `CORS_ORIGINS` accepts a JSON array of exact frontend origins.
+The web app, health endpoint and arXiv ingestion work without credentials. For embeddings, copy `backend/.env.example` to the Git-ignored `backend/.env` and set `BHARATGEN_API_KEY` privately. Environment variables take precedence. Relative storage paths resolve under `backend/`. Blank storage values use `backend/data/papers.sqlite3` and `backend/data/vector-index.npz`. `CORS_ORIGINS` accepts a JSON array of exact frontend origins.
+
+The BharatGen provider defaults to a 30-second timeout, two concurrent requests and two texts per batch. It verifies the configured endpoint against the supplied official URL before sending credentials. Set `BHARATGEN_BATCH_SIZE=1` for single-text requests.
 
 The frontend uses `NEXT_PUBLIC_API_BASE_URL` from its environment or `frontend/.env.local` and defaults to `http://127.0.0.1:8000`. This setting is public and holds only the API origin. Changing it for a production build requires rebuilding the frontend.
 
@@ -45,9 +47,41 @@ npm --prefix frontend run typecheck
 npm --prefix frontend run build
 ```
 
+## Ingest, index and verify
+
+Run these commands from the repository root in PowerShell. The live probe uses a synthetic sample and the three sanity-check texts. Ingestion downloads descriptive metadata only. The index and retrieval commands use the local configured paths.
+
+```powershell
+Set-Location backend
+.venv/Scripts/python.exe -m scripts.probe_bharatgen
+.venv/Scripts/python.exe -m scripts.ingest_arxiv
+.venv/Scripts/python.exe -m scripts.index_embeddings
+.venv/Scripts/python.exe -m scripts.smoke_retrieval
+```
+
+The pilot targets six primary-category papers in each of eight CS categories. To reproduce the expanded coverage, run the following commands after the pilot. The arXiv API is live, so subsequent runs can collect a different set of records. Run one ingestion process at a time. The script uses one connection, waits at least 3.1 seconds between requests, and caches Atom responses under `backend/data/arxiv-cache` for 24 hours. Run `scripts.ingest_arxiv --help` for category, date, database, cache and refresh options. [arXiv API terms](https://info.arxiv.org/help/api/tou.html) · [arXiv API manual](https://info.arxiv.org/help/api/user-manual.html)
+
+```powershell
+.venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 62 --from-date 2023-01-01 --to-date 2023-12-31
+Start-Sleep -Seconds 4
+.venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 63 --from-date 2024-01-01 --to-date 2024-12-31
+.venv/Scripts/python.exe -m scripts.index_embeddings
+.venv/Scripts/python.exe -m scripts.smoke_retrieval
+```
+
+Run `scripts.index_embeddings` again to resume after interruption or add newly ingested papers. The SQLite checkpoint saves completed vectors and the matching input hashes. A successful export writes a NumPy index with model, dimension and paper-row mapping. Reruns skip unchanged inputs and retry unresolved papers. Model-generated vectors and downloaded metadata are stored locally. Get organizer permission before distributing the embeddings.
+
 ## Model calls and credits
 
-Phase 1 makes zero model calls. The hackathon version will use only BharatGen Param 2 Embedding. The live response shape, vector dimensions, input limits, throughput and batch support await verification. arXiv is the planned metadata source. The Phase 1 corpus contains zero papers and there are no measured retrieval results.
+BharatGen Param 2 Embedding is the only model. All three CLI pathways call the official HTTPS embeddings endpoint through the provider.
+
+- `scripts.index_embeddings` sends `Title: …\n\nAbstract: …` for new or changed arXiv papers.
+- `scripts.smoke_retrieval` sends the four built-in search queries or the text passed to `--query`. Ranking uses local cosine similarity.
+- `scripts.probe_bharatgen` sends a sample and the three synthetic cross-language sanity-check texts, then verifies a two-text batch. The probe reports timing and validation results while keeping keys and vectors private.
+
+The API returned 2,048 finite JSON floating-point values per vector. The two-input batch returned indexed results in input order. Response shape, observed latency, similarity checks and limitations are recorded in [evaluation](docs/EVALUATION.md).
+
+Paper identifiers, titles, abstracts, authors, categories and dates come from arXiv descriptive metadata. Paper links point to the original arXiv records. [arXiv API terms and metadata attribution](https://info.arxiv.org/help/api/tou.html)
 
 ResearchGraph uses Next.js, React, TypeScript, Tailwind CSS and PostCSS for the frontend, and Python, FastAPI, Pydantic Settings, Uvicorn, SQLite, HTTPX and pytest for the backend foundation. NumPy and NetworkX are the selected numerical and graph libraries.
 

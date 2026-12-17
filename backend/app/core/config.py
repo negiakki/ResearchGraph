@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     bharatgen_api_key: SecretStr = SecretStr("")
     bharatgen_base_url: str = "https://api-3cf4b59f.bharatgen.com/v1"
     bharatgen_model: str = "param2-embedding"
+    bharatgen_timeout_seconds: float = Field(default=30, gt=0, le=120)
+    bharatgen_concurrency: int = Field(default=2, ge=1, le=8)
+    bharatgen_batch_size: int = Field(default=2, ge=1, le=2)
     database_path: Path = BACKEND_DIR / "data" / "papers.sqlite3"
     vector_index_path: Path = BACKEND_DIR / "data" / "vector-index.npz"
     cors_origins: tuple[str, ...] = (
