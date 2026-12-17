@@ -6,6 +6,7 @@ import { useId, useState, type ReactNode } from "react";
 export const helpText = {
   semantic: "Compares the meaning of your query with paper titles and abstracts, even when they use different words.",
   bm25: "Ranks papers using shared words. Title matches count more, and common words contribute less.",
+  hybrid: "Combines the positions of papers in the semantic and BM25 lists using reciprocal rank fusion.",
   cosine: "Compares the direction of two text embeddings on a scale from −1 to 1. Higher means more similar. This score measures similarity only.",
   communities: "The graph groups papers with related links. Representative terms come from the group's titles and abstracts.",
   edges: "Edges encode similarity between paper embeddings. A citation is a reference from one paper to another.",

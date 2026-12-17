@@ -13,7 +13,7 @@ from app.services.search.retrieval import Retrieval
 
 router = APIRouter(prefix="/api")
 NOT_FOUND = {404: {"model": ErrorResponse, "description": "Paper does not exist"}}
-UNAVAILABLE = {503: {"model": ErrorResponse, "description": "Vector index or BharatGen query embedding unavailable"}}
+UNAVAILABLE = {503: {"model": ErrorResponse, "description": "Vector index or query embedding unavailable"}}
 
 
 def retrieval(request: Request) -> Retrieval:
@@ -49,9 +49,11 @@ def paper(paper_id: PaperId, service: Service) -> Paper:
 
 @router.post("/search", tags=["Search"], responses=UNAVAILABLE)
 async def search(params: SearchRequest, service: Service) -> SearchResult:
-    """Rank filtered papers by cosine similarity or lexical BM25."""
+    """Rank filtered papers by cosine, lexical BM25, or reciprocal rank fusion."""
     if params.mode == "keyword":
         return await asyncio.to_thread(service.keyword, params)
+    if params.mode == "hybrid":
+        return await service.hybrid(params)
     return await service.semantic(params)
 
 
@@ -77,12 +79,17 @@ async def landscape(params: SearchGraphRequest, service: Service) -> GraphResult
         query=params.query, categories=params.categories, year_from=params.year_from,
         year_to=params.year_to, top_k=params.node_count,
     ))
+    if "min_similarity" not in params.model_fields_set:
+        params = params.model_copy(update={"min_similarity": service.graph_min_similarity})
     return await asyncio.to_thread(
         build_graph, service, results.results, params, cache_hit=results.cache_hit,
     )
 
 
 @router.get("/graph/paper/{paper_id}", tags=["Graph"], responses=NOT_FOUND | UNAVAILABLE)
-def neighborhood(paper_id: PaperId, params: Annotated[GraphOptions, Query()], service: Service) -> GraphResult:
+def neighborhood(paper_id: PaperId, params: Annotated[GraphOptions, Query()],
+                 service: Service, request: Request) -> GraphResult:
     """Return a semantic graph centered on a catalog paper."""
+    if "min_similarity" not in request.query_params:
+        params = params.model_copy(update={"min_similarity": service.graph_min_similarity})
     return paper_graph(service, paper_id, params)

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 Category = Annotated[str, StringConstraints(min_length=1, max_length=32, pattern=r"^[a-zA-Z][a-zA-Z.\-]*$")]
 Year = Annotated[int, Field(ge=1990, le=2100)]
 PaperId = Annotated[int, Field(gt=0, le=2**63 - 1)]
-Mode = Literal["semantic", "keyword"]
+Mode = Literal["semantic", "keyword", "hybrid"]
 Sort = Literal["relevance", "publication_date"]
 
 
@@ -91,6 +91,7 @@ class Stats(BaseModel):
     embedding_model: str | None
     embedding_dimension: int | None
     index_available: bool
+    graph_min_similarity: float = 0.65
 
 
 class PaperPage(BaseModel):

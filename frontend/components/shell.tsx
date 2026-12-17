@@ -31,8 +31,9 @@ function Logo() {
 
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const { health, retryConnection } = useWorkspace();
+  const { health, catalog, retryConnection } = useWorkspace();
   const status = health.state.status;
+  const stats = catalog.state.status === "success" ? catalog.state.data : undefined;
   return (
     <>
       <nav aria-label="Workspace">
@@ -44,7 +45,10 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         ))}
       </nav>
       <div className="sidebar-footer">
-        <div className="provider"><span className="micro">EMBEDDING MODEL</span><span>BharatGen Param 2</span></div>
+        <div className="provider"><span className="micro">EMBEDDING MODEL</span>
+          <span>{stats?.embedding_model === "param2-embedding" ? "BharatGen Param 2" : stats?.embedding_model?.split("/").at(-1) ?? "Index unavailable"}</span>
+          {stats && <span>{stats.indexed_papers.toLocaleString()} indexed papers</span>}
+        </div>
         <div className="connection" role="status">
           <span className={`status-dot ${status}`} />
           {status === "success" ? "Backend connected" : status === "error" ? "Backend unavailable" : "Checking backend"}

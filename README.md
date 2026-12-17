@@ -2,11 +2,13 @@
 
 **Discover Research. Connect Knowledge.**
 
-ResearchGraph is a multilingual workstation for finding and exploring computer science literature. It was built for the BharatGen Embeddathon and runs locally on a 1,000-paper arXiv sample.
+ResearchGraph is a multilingual workstation for finding and exploring computer science literature. The BharatGen Embeddathon submission is preserved. Post-submission ResearchGraph can also embed and search locally with multilingual E5 and combine semantic and BM25 rankings.
+
+**University demo.** Start the local ONNX provider with its separate paper catalog and index. Once the public model files are downloaded, search and graphs run offline. [Setup, demo launch, indexing, and results](docs/PHASE7.md)
 
 ## Problem and approach
 
-Researchers entering an unfamiliar field may describe their question in a different language or vocabulary from the papers they need. ResearchGraph uses BharatGen Param 2 to put a query and each paper's title and abstract in the same embedding space. It ranks by cosine similarity and uses the stored vectors to show nearby papers and graph communities. An independent SQLite FTS5 BM25 mode provides a lexical baseline.
+Researchers entering an unfamiliar field may describe their question in a different language or vocabulary from the papers they need. A configured embedding provider puts each query and each paper's title and abstract in the same embedding space. ResearchGraph ranks by cosine similarity and uses the stored vectors to show nearby papers and graph communities. SQLite FTS5 provides BM25 retrieval. Hybrid mode uses reciprocal rank fusion.
 
 - **Discover** supports English, Hindi, and exploratory Hinglish queries, search modes, category and year filters, source links, and paper details.
 - **Explore** shows a semantic landscape for a query or a neighbourhood centred on a paper, with community highlights and accessible paper navigation.
@@ -36,9 +38,9 @@ flowchart LR
 
 The interface uses Next.js, React, TypeScript, Tailwind CSS, Geist, Lucide, Zod, and Cytoscape.js. The backend uses Python, FastAPI, Pydantic, Uvicorn, HTTPX, SQLite FTS5, NumPy, and NetworkX. [Architecture details](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md)
 
-### BharatGen integration
+### BharatGen submission integration
 
-BharatGen Param 2 Embedding (`param2-embedding`) is the sole AI model. The backend sends JSON with `POST https://api-3cf4b59f.bharatgen.com/v1/embeddings` and a server-side bearer credential. A single request accepts one string, such as `{"model":"param2-embedding","input":"How can robots learn from demonstrations?"}`. A two-input batch uses an ordered string array in the same `input` field. The provider checks the model and validates **2,048 finite values per vector**. Batch responses are reordered by returned index. Paper vectors are L2-normalized and stored locally as float32.
+BharatGen Param 2 Embedding (`param2-embedding`) was the sole AI model in the submitted version. The backend sends JSON with `POST https://api-3cf4b59f.bharatgen.com/v1/embeddings` and a server-side bearer credential. A single request accepts one string, such as `{"model":"param2-embedding","input":"How can robots learn from demonstrations?"}`. A two-input batch uses an ordered string array in the same `input` field. The provider checks the model and validates **2,048 finite values per vector**. Batch responses are reordered by returned index. Paper vectors are L2-normalized and stored locally as float32.
 
 | Call | Input and batching |
 | --- | --- |
@@ -87,13 +89,14 @@ Start-Sleep -Seconds 4
 .venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 63 --from-date 2024-01-01 --to-date 2024-12-31
 ```
 
-For semantic features, copy `backend/.env.example` to the ignored `backend/.env` and supply a valid BharatGen key privately. Generate a matching index with `.venv/Scripts/python.exe -m scripts.index_embeddings` from `backend/`, then start or restart FastAPI. The resumable indexer sends titles and abstracts to the provider. Alternatively, use a matching local catalog and paper index where retention and access are permitted. The SQLite database, NumPy index, query cache, and credentials are excluded from the repository. An exact reproduction of the recorded rankings needs the verified catalog and matching vectors.
+For the post-submission local demo, follow the Phase 7 setup to embed the catalog without an API key. To reproduce the BharatGen submission where authorized, copy `backend/.env.example` to the ignored `backend/.env` and supply a valid BharatGen key privately. Generate a matching index with `.venv/Scripts/python.exe -m scripts.index_embeddings` from `backend/`, then restart FastAPI. The BharatGen indexer sends titles and abstracts to the provider. An exact reproduction of the submission rankings needs the verified submission catalog and matching vectors. Catalogs, indexes, model files, query caches, and credentials are excluded from Git. [Local setup](docs/PHASE7.md)
 
 | Local data and access | Available features |
 | --- | --- |
 | Ingested paper catalog | Library, metadata, and BM25 search |
 | Catalog plus matching retained paper index | Stored-paper neighbours and neighbourhood graphs |
 | Catalog, index, and active BharatGen credential | New semantic queries, search landscapes, and live comparison |
+| Phase 7 catalog, matching local index, and matching ONNX model | Offline semantic and hybrid search, graphs, and live comparison |
 
 ## Evaluation and demonstration
 
@@ -105,6 +108,6 @@ Across 18 cross-language pairs, semantic retrieval shared **3.94 of the top five
 
 ## Limitations and future work
 
-The dataset covers a temporally concentrated Computer Science sample. Broad or out-of-domain queries can return weak matches. Discover's **0.60** low-similarity warning is provisional, configurable through `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD`, and requires calibration against judged queries. Cosine is a similarity score. Semantic graph edges represent measured similarity, while citations would require separate verified references. Communities are graph-local groupings. New semantic queries depend on the external BharatGen API. When access is unavailable, the app offers explicit BM25 recovery and can use permitted local paper vectors for neighbourhoods.
+The submission dataset covers a temporally concentrated Computer Science sample. Broad or out-of-domain queries can return weak matches. Discover's BharatGen **0.60** low-similarity warning is provisional, configurable through `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD`, and requires calibration against judged queries. Local model thresholds are assessed separately. Cosine is a similarity score. Semantic graph edges represent measured similarity. Communities are graph-local groupings. With the legacy BharatGen provider selected, new semantic queries depend on the external API and BM25 remains available during an outage. [Local threshold observations](docs/PHASE7.md#evaluation-and-thresholds)
 
 The relevance evaluation covers only six English queries and 30 results. Title-and-abstract review can miss details found in full text and can struggle to distinguish closely related tasks, such as machine translation and speech recognition. A larger, independently judged evaluation of both retrieval modes, calibration, broader sampling across months and categories, and verified citation links are future work. [Project status](PROJECT_STATUS.md)

@@ -15,12 +15,15 @@ import { formatCount, StatePanel } from "./ui";
 
 const GraphCanvas = dynamic(() => import("./graph-canvas"), { ssr: false, loading: () => <StatePanel title="Loading graph canvas" variant="loading" /> });
 
-function GraphWorkspace({ paperId }: { paperId?: number }) {
+function GraphWorkspace({ paperId, minSimilarity }: { paperId?: number; minSimilarity: number }) {
   const { landscape, setLandscape } = useWorkspace();
   const graphRequest = useRequest<Graph>();
   const { run } = graphRequest;
   const [query, setQuery] = useState(landscape?.input.query ?? "");
-  const [options, setOptions] = useState<GraphOptions>(paperId ? initialGraph : (landscape?.input ?? initialGraph));
+  const [options, setOptions] = useState<GraphOptions>(() => {
+    const defaults = { ...initialGraph, min_similarity: minSimilarity };
+    return paperId ? defaults : (landscape?.input ?? defaults);
+  });
   const [appliedQuery, setAppliedQuery] = useState(landscape?.input.query ?? "");
   const [loadedKey, setLoadedKey] = useState(!paperId && landscape?.graph ? JSON.stringify(landscape.input) : "");
   const initial = useRef({ landscape, options });
@@ -181,10 +184,15 @@ function GraphWorkspace({ paperId }: { paperId?: number }) {
 }
 
 export function Explore() {
+  const { catalog } = useWorkspace();
   const paper = useSearchParams().get("paper");
   const paperId = paper === null ? undefined : Number(paper);
   if (paperId !== undefined && (!Number.isSafeInteger(paperId) || paperId < 1)) {
     return <div className="content-width route-content"><StatePanel title="Invalid paper ID" variant="error" action={<Link href="/library" className="button">Open Library</Link>} /></div>;
   }
-  return <GraphWorkspace key={paperId ?? "landscape"} paperId={paperId} />;
+  if (catalog.state.status === "idle" || catalog.state.status === "loading") {
+    return <div className="content-width route-content"><StatePanel title="Loading the paper index" variant="loading" /></div>;
+  }
+  const minSimilarity = catalog.state.status === "success" ? catalog.state.data.graph_min_similarity : initialGraph.min_similarity;
+  return <GraphWorkspace key={paperId ?? "landscape"} paperId={paperId} minSimilarity={minSimilarity} />;
 }

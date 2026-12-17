@@ -2,7 +2,17 @@
 
 ## Overview and current phase
 
-ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. The hackathon submission is complete. Phase 6 on `codex/post-submission-development` covers offline evaluation and corpus-expansion preparation.
+ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. The hackathon submission is complete. Phase 7 on `codex/post-submission-development` adds a local multilingual embedding provider, model-isolated corpora, and hybrid retrieval.
+
+## Phase 7 local demonstration
+
+- The submitted checkpoint, prior evaluation, and original 1,000 BharatGen vectors remain intact. No new BharatGen request was made.
+- Quantized multilingual E5-small is the demo model. The 1,000 submitted metadata rows now have 1,000 independently generated and validated 384-dimensional local vectors. The original model and artifacts remain usable on their own provider.
+- E5-small, E5-base, and BGE-M3 ran the same 128-paper comparison offline from verified pinned weights. E5-small was fastest at 7.87 papers/s. BGE-M3 had the highest cross-language sample overlap at 3.72/5. Human relevance remains unmeasured for the candidate comparison.
+- The application supports local English, Hindi, and Hinglish search, independent BM25, RRF hybrid ranking, and semantic graphs. Model identity and indexed count are visible. An offline browser smoke test covered those flows, paper neighbourhood, and mobile layout.
+- The 2,000-paper pilot passed SQLite, vector, mapping, and sampling checks across all eight categories and 2020–2026. It generated 1,000 new 384-dimensional vectors in 112 seconds and reused all 1,000 seed vectors.
+- The rate-limited 10,000-paper stage was paused at 2,755 metadata rows after recovery from a transport failure. Its separate database retains 2,000 verified local checkpoints. The verified 1,000- and 2,000-paper indexes remain ready for the demonstration.
+- The seed benchmark recorded 2.33/5 and 4.44/10 mean cross-language overlap, 13/18 exact top-result agreements, and 8.44 ms median semantic service time. Exact local Precision@5 is pending fresh judgments for unmatched papers. [Resume, launch, and verified results](docs/PHASE7.md)
 
 ## Phase 6 status
 

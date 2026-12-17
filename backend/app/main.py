@@ -14,6 +14,7 @@ from app.core.config import Settings
 from app.db.database import initialize_database
 from app.db.papers import PaperRepository
 from app.services.embeddings.bharatgen import BharatGenProvider, EmbeddingError
+from app.services.embeddings.local import MODELS, LocalProvider
 from app.services.search.query_cache import QueryCache, QueryEmbeddings, SearchUnavailable
 from app.services.search.retrieval import PaperNotFound, Retrieval
 
@@ -25,6 +26,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+        if settings.embedding_backend == "local":
+            model = MODELS.get(settings.local_model)
+            if model is None:
+                raise ValueError("LOCAL_MODEL must be e5-small, e5-base, or bge-m3")
+            path = settings.local_data_dir / "papers.sqlite3"
+            if not path.is_file():
+                raise RuntimeError("Prepare a local corpus before starting ResearchGraph")
+            try:
+                local = LocalProvider(model, settings.local_model_root, settings.local_threads)
+            except EmbeddingError as error:
+                logger.warning("%s", error)
+                local = None
+            application.state.retrieval = Retrieval(
+                PaperRepository(path), settings.local_data_dir / "vector-index.npz",
+                QueryEmbeddings(local, None, model_id=model.model_id, dimension=model.dimension,
+                                embedding_space=model.metadata),
+                graph_min_similarity=model.graph_threshold,
+            )
+            yield
+            return
         initialize_database(settings.database_path)
         cache = None
         if settings.query_cache_enabled:

@@ -11,7 +11,7 @@ const paper = z.object({
   published_at: date, updated_at: date.nullable(), original_url: link, ingested_at: date,
 });
 const ranked = z.object({ rank: z.number().int(), score: z.number(), paper });
-const mode = z.enum(["semantic", "keyword"]);
+const mode = z.enum(["semantic", "keyword", "hybrid"]);
 const search = z.object({
   query: z.string(), mode, results: z.array(ranked), result_count: z.number(),
   latency_ms: z.number(), retrieval_ms: z.number(), embedding_ms: z.number().nullable(), cache_hit: z.boolean().nullable(),
@@ -20,6 +20,7 @@ const stats = z.object({
   total_papers: z.number(), indexed_papers: z.number(), categories: z.array(category),
   year_from: year, year_to: year, embedding_model: z.string().nullable(),
   embedding_dimension: z.number().nullable(), index_available: z.boolean(),
+  graph_min_similarity: z.number().default(0.65),
 });
 const graph = z.object({
   mode: z.enum(["search", "paper"]), center_id: z.string().nullable(), cache_hit: z.boolean().nullable(),

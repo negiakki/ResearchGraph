@@ -8,7 +8,6 @@ from numpy.typing import NDArray
 
 from app.db.papers import PaperRepository
 from app.models.exploration import CompareRequest, Filters, Paper, RankedPaper, RelatedParams, SearchResult, Sort, Stats
-from app.services.embeddings.bharatgen import DIMENSION, MODEL_ID
 from app.services.embeddings.index import Index
 from app.services.search.query_cache import QueryEmbeddings, SearchUnavailable
 
@@ -25,14 +24,18 @@ def ranked(pairs: list[tuple[Paper, float]]) -> list[RankedPaper]:
 
 
 class Retrieval:
-    def __init__(self, papers: PaperRepository, path: Path, queries: QueryEmbeddings) -> None:
+    def __init__(self, papers: PaperRepository, path: Path, queries: QueryEmbeddings,
+                 *, graph_min_similarity: float = 0.65) -> None:
         self.papers = papers
         self.queries = queries
+        self.graph_min_similarity = graph_min_similarity
         self.index: Index | None = None
         self._rows: dict[int, int] = {}
         try:
             index = Index.load(path)
-            if index.model_id != MODEL_ID or index.dimension != DIMENSION:
+            if (index.model_id, index.dimension, index.embedding_space) != (
+                queries.model_id, queries.dimension, queries.embedding_space,
+            ):
                 raise ValueError("Incompatible model or dimension")
             index.validate_mapping(papers.text_catalog())
         except (OSError, ValueError, KeyError, TypeError, EOFError, BadZipFile):
@@ -49,6 +52,7 @@ class Retrieval:
             embedding_model=self.index.model_id if self.index is not None else None,
             embedding_dimension=self.index.dimension if self.index is not None else None,
             index_available=self.index is not None,
+            graph_min_similarity=self.graph_min_similarity,
         )
 
     def require_index(self) -> Index:
@@ -129,6 +133,30 @@ class Retrieval:
         return SearchResult(
             query=params.query, mode="keyword", results=results, result_count=len(results),
             latency_ms=elapsed, retrieval_ms=elapsed,
+        )
+
+    async def hybrid(self, params: CompareRequest) -> SearchResult:
+        started = perf_counter()
+        candidates = params.model_copy(update={"top_k": 50, "sort": "relevance"})
+        semantic, keyword = await asyncio.gather(
+            self.semantic(candidates), asyncio.to_thread(self.keyword, candidates),
+        )
+        papers: dict[int, Paper] = {}
+        scores: dict[int, float] = {}
+        for result in (semantic, keyword):
+            for row in result.results:
+                paper_id = row.paper.id
+                papers[paper_id] = row.paper
+                scores[paper_id] = scores.get(paper_id, 0.0) + 1 / (60 + row.rank)
+        order = sorted(scores, key=lambda paper_id: (-scores[paper_id], paper_id))
+        if params.sort == "publication_date":
+            order.sort(key=lambda paper_id: papers[paper_id].published_at, reverse=True)
+        results = ranked([(papers[i], scores[i]) for i in order[:params.top_k]])
+        elapsed = (perf_counter() - started) * 1000
+        return SearchResult(
+            query=params.query, mode="hybrid", results=results, result_count=len(results),
+            latency_ms=elapsed, retrieval_ms=max(0, elapsed - (semantic.embedding_ms or 0)),
+            embedding_ms=semantic.embedding_ms, cache_hit=semantic.cache_hit,
         )
 
     def related(self, paper_id: int, params: RelatedParams) -> list[RankedPaper]:

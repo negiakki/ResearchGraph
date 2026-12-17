@@ -7,7 +7,7 @@ The development base URL is `http://127.0.0.1:8000`. FastAPI exposes interactive
 | Method and path | Input | Response |
 | --- | --- | --- |
 | GET `/health` | None | `{"status":"ok","service":"ResearchGraph"}` after successful startup |
-| GET `/api/stats` | None | `total_papers`, `indexed_papers`, `categories`, `year_from`, `year_to`, `embedding_model`, `embedding_dimension`, `index_available` |
+| GET `/api/stats` | None | Corpus and index information plus the active model's `graph_min_similarity` |
 | GET `/api/categories` | None | Array of `{category, paper_count}` |
 | GET `/api/papers` | Query filters, `limit` 1–100 (default 20), `offset` 0–1,000,000 (default 0) | `{papers, total, limit, offset}`, ordered by newest publication date then paper ID |
 | GET `/api/papers/{paper_id}` | Positive integer SQLite paper ID | Complete paper metadata |
@@ -23,7 +23,7 @@ Paper metadata contains `id`, `source`, `external_id`, `title`, `abstract`, `aut
 
 - The optional `categories` array accepts up to 16 primary category codes and matches any of those codes. Use repeated GET parameters like `?categories=cs.LG&categories=cs.AI`.
 - Optional `year_from` and `year_to` bound publication years inclusively. Each is limited to 1990–2100. For example, `/api/papers?categories=cs.LG&year_from=2024&year_to=2024&limit=20`.
-- Search accepts a query of up to 512 characters that contains more than whitespace. Whitespace is collapsed and trimmed before querying. `mode` defaults to `semantic` and accepts `keyword`. `top_k` defaults to 10 with bounds 1–50.
+- Search accepts a query of up to 512 characters that contains more than whitespace. Whitespace is collapsed and trimmed before querying. `mode` defaults to `semantic` and accepts `keyword` or `hybrid`. `top_k` defaults to 10 with bounds 1–50.
 - `sort` accepts `relevance` (default) or `publication_date`. Filters apply before the top-K cutoff. Relevance ties use ascending paper ID. Publication date sorts newest first, then uses score and paper ID for ties. Date sort can place a weaker newer match above a stronger older match.
 - Results are `{rank, score, paper}`. Semantic and related scores are cosine similarities in [−1, 1]. Keyword scores are sign-adjusted SQLite BM25 values. They use different scales. Neither is a probability.
 
@@ -45,7 +45,7 @@ The response envelope contains `query` (normalized for display), `mode`, `result
 
 ## Graph payload for Cytoscape.js
 
-Both graph modes accept `node_count` (default 24, bounds 1–40) and `min_similarity` (default 0.65, bounds 0–1). Search uses the highest-scoring filtered papers. Neighbourhood always includes the center and applies category, year and similarity filters to its neighbours.
+Both graph modes accept `node_count` (default 24, bounds 1–40) and `min_similarity` (default from `/api/stats`, bounds 0–1). Search uses the highest-scoring filtered papers. Neighbourhood always includes the center and applies category, year and similarity filters to its neighbours.
 
 ```json
 {
@@ -88,3 +88,8 @@ The Phase 4.1 warning is a client-side display heuristic. Search API payloads, o
 | 503 | A semantic operation requires a missing, corrupt or incompatible vector index or a query embedding unavailable from BharatGen |
 
 For 404 and 503 the body is `{"detail":"..."}` with a sanitized message. FastAPI's 422 body contains structured validation details. An empty match set returns HTTP 200. Compare returns 503 when its semantic branch is unavailable. The standalone keyword endpoint remains available. /health reports successful process startup, while /api/stats reports vector index availability. Restart the API to load an atomically replaced paper index.
+## Hybrid ranking
+
+`POST /api/search` accepts `mode: "hybrid"`. It combines up to 50 filtered candidates per ranking with `1 / (60 + rank)` for each list containing the paper and uses the internal paper ID to break ties. Publication-date sorting applies after fusion to the candidate union. An unavailable semantic provider returns HTTP 503 for the hybrid request. BM25 remains independently available.
+
+Hybrid scores are RRF scores. Semantic graph edges are document cosine similarities.

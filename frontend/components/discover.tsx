@@ -21,11 +21,14 @@ const lowSimilarityThreshold = parseLowSimilarityThreshold(process.env.NEXT_PUBL
 
 function Results({ result, input, onPaper }: { result: SearchResult; input: SearchRequest; onPaper: (paper: Paper) => void }) {
   const [visible, setVisible] = useState(10);
-  const { setLandscape } = useWorkspace();
+  const { catalog, setLandscape } = useWorkspace();
   const router = useRouter();
   const { categories, year_from, year_to } = input;
   const activeFilters = [...(categories ?? []), ...(year_from || year_to ? [`${year_from ?? "Any"}–${year_to ?? "Any"}`] : [])];
-  const lowBest = lowSimilarityBest(result.mode, result.results, lowSimilarityThreshold);
+  const stats = catalog.state.status === "success" ? catalog.state.data : undefined;
+  const lowBest = stats?.embedding_model === "param2-embedding"
+    ? lowSimilarityBest(result.mode, result.results, lowSimilarityThreshold) : null;
+  const scoreLabel = result.mode === "semantic" ? "Cosine similarity" : result.mode === "keyword" ? "BM25" : "Reciprocal rank fusion";
 
   return <section className="results" aria-label="Search results">
     <div className="result-head">
@@ -35,16 +38,17 @@ function Results({ result, input, onPaper }: { result: SearchResult; input: Sear
           : result.result_count === 1 ? "paper returned" : "papers returned"}</h2>
         <p className="result-query" dir="auto">{input.query}</p>
         <p className="result-meta">
-          <span>{result.mode === "semantic" ? "Semantic" : "Keyword · BM25"}</span>
-          <TermHelp label={result.mode === "semantic" ? "cosine similarity" : "BM25"}>
-            {result.mode === "semantic" ? helpText.cosine : helpText.bm25}
+          <span>{scoreLabel}</span>
+          <TermHelp label={scoreLabel}>
+            {result.mode === "semantic" ? helpText.cosine : result.mode === "keyword" ? helpText.bm25 : helpText.hybrid}
           </TermHelp><span className="divider-dot" />
           <span className="mono">{formatLatency(result.latency_ms)}</span>
           {activeFilters.map((filter) => <span className="meta-tag" key={filter}>{filter}</span>)}
         </p>
       </div>
       {result.mode === "semantic" && result.result_count > 0 && <button className="button" onClick={() => {
-        setLandscape({ input: { ...initialGraph, query: input.query, categories, year_from, year_to } });
+        setLandscape({ input: { ...initialGraph, min_similarity: stats?.graph_min_similarity ?? initialGraph.min_similarity,
+          query: input.query, categories, year_from, year_to } });
         router.push("/explore");
       }}><Network size={16} /> Explore research landscape</button>}
     </div>
@@ -64,7 +68,7 @@ export function Discover() {
   const stats = catalog.state.status === "success" ? catalog.state.data : undefined;
   const busy = search.state.status === "loading";
   const initial = search.state.status === "idle";
-  const semanticUnavailable = search.state.status === "error" && search.state.error.status === 503 && submitted?.mode === "semantic";
+  const semanticUnavailable = search.state.status === "error" && search.state.error.status === 503 && submitted?.mode !== "keyword";
 
   return (
     <div className={`discover content-width ${initial ? "discover-initial" : "discover-active"}`}>
@@ -77,11 +81,13 @@ export function Discover() {
           <div className="mode-switch" role="group" aria-label="Search mode">
             <button type="button" aria-pressed={draft.mode === "semantic"} onClick={() => setDraft({ ...draft, mode: "semantic" })}><Waypoints size={15} /> Semantic</button>
             <button type="button" aria-pressed={draft.mode === "keyword"} onClick={() => setDraft({ ...draft, mode: "keyword" })}><ListFilter size={15} /> Keyword</button>
+            <button type="button" aria-pressed={draft.mode === "hybrid"} onClick={() => setDraft({ ...draft, mode: "hybrid" })}><GitFork size={15} /> Hybrid</button>
           </div>
         </QueryBox>
-        <div className="mode-note">{draft.mode === "semantic" ? "Find papers by meaning across languages." : "Find papers using traditional BM25 text retrieval."}
-          {" "}<TermHelp label={draft.mode === "semantic" ? "semantic search" : "BM25 retrieval"}>
-            {draft.mode === "semantic" ? helpText.semantic : helpText.bm25}
+        <div className="mode-note">{draft.mode === "semantic" ? "Find papers by meaning across languages."
+          : draft.mode === "keyword" ? "Find papers using BM25 text retrieval." : "Combine semantic and keyword rankings."}
+          {" "}<TermHelp label={`${draft.mode} retrieval`}>
+            {draft.mode === "semantic" ? helpText.semantic : draft.mode === "keyword" ? helpText.bm25 : helpText.hybrid}
           </TermHelp>
         </div>
         <p className="corpus-scope"><BookOpen size={14} /> This index covers Computer Science papers from arXiv.</p>
@@ -106,7 +112,7 @@ export function Discover() {
           <><span className="divider-dot" /><span>{stats.year_from}–{stats.year_to}</span></>}</div>}
         {catalog.state.status === "error" && <Link className="text-button" href="/library">Open Library <GitFork size={15} /></Link>}
       </>}
-      {busy && <StatePanel title="Searching the corpus" variant="loading">Waiting for {submitted?.mode === "semantic" ? "BharatGen semantic retrieval" : "keyword retrieval"}.</StatePanel>}
+      {busy && <StatePanel title="Searching the corpus" variant="loading">Waiting for {submitted?.mode} retrieval.</StatePanel>}
       {search.state.status === "error" && <StatePanel title={semanticUnavailable ? "Live semantic search is temporarily unavailable" : "Search could not finish"}
         variant="error" action={<div className="inline-actions">
           {semanticUnavailable && submitted && <button type="button" className="button primary" onClick={() => submit({ ...submitted, mode: "keyword" })}>Search with keywords</button>}

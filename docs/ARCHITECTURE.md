@@ -1,5 +1,26 @@
 # Architecture
 
+## Local inference and index compatibility
+
+The embedding provider protocol accepts one query or a batch of document texts. The configured provider pairs with its own database and NPZ. In local mode the FastAPI lifespan initializes ONNX Runtime from pinned local files and skips the external HTTP client. The indexer checkpoints one vector per paper and text hash in SQLite, then exports an atomic NPZ snapshot.
+
+```mermaid
+flowchart LR
+    Catalog["Isolated SQLite catalog"] --> Batch["Resumable document batches"]
+    Batch --> Model["Local ONNX provider"]
+    Model --> Checkpoints["Transactional SQLite vectors"]
+    Checkpoints --> Snapshot["Versioned NPZ snapshot"]
+    Query["Query with filters"] --> Model
+    Query --> BM25["SQLite FTS5 BM25"]
+    Model --> Cosine["Cosine ranking"]
+    Snapshot --> Cosine
+    Cosine --> RRF["Reciprocal rank fusion"]
+    BM25 --> RRF
+    Cosine --> Graph["Semantic graph"]
+```
+
+Version 2 snapshots identify the model, pinned revision, export, dimension, prefixes, tokenizer limit, pooling, normalization, document formatting, and ordered paper/input-hash digest. SQLite checks the same space before resuming a local index. At startup, retrieval checks the configured space and the title/abstract mapping. The original BharatGen version 1 format remains readable on its own provider. Persisted query-vector caching remains confined to the original provider and is opt-in. [Phase 7 workflow](PHASE7.md)
+
 ## Phase 1 data flow
 
 ```mermaid

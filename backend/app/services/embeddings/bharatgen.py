@@ -8,7 +8,7 @@ from email.utils import parsedate_to_datetime
 import httpx
 
 from app.core.config import Settings
-from app.services.embeddings.provider import Embedding
+from app.services.embeddings.provider import Embedding, EmbeddingError as EmbeddingError
 
 MODEL_ID = "param2-embedding"
 DIMENSION = 2048
@@ -16,12 +16,6 @@ OFFICIAL_BASE_URL = "https://api-3cf4b59f.bharatgen.com/v1"
 MAX_ATTEMPTS = 4
 MAX_RETRY_DELAY = 60
 logger = logging.getLogger(__name__)
-
-
-class EmbeddingError(RuntimeError):
-    def __init__(self, message: str, *, status_code: int | None = None) -> None:
-        super().__init__(message)
-        self.status_code = status_code
 
 
 def parse_embeddings(payload: object, count: int) -> list[Embedding]:

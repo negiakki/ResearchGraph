@@ -32,7 +32,7 @@ export function PaperRow({ paper, position, score, mode, onDetails, compact = fa
           <a href={paper.original_url} target="_blank" rel="noreferrer">Original paper <ArrowUpRight size={13} /></a>
         </div>
       </div>
-      {score !== undefined && <div className="paper-score"><strong className="mono">{score.toFixed(3)}</strong><span>{mode === "keyword" ? "BM25" : "Cosine similarity"}</span></div>}
+      {score !== undefined && <div className="paper-score"><strong className="mono">{score.toFixed(3)}</strong><span>{mode === "keyword" ? "BM25" : mode === "hybrid" ? "RRF score" : "Cosine similarity"}</span></div>}
     </article>
   );
 }

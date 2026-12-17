@@ -10,8 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from app.core.files import atomic_write
-from app.services.embeddings.bharatgen import EmbeddingError
-from app.services.embeddings.provider import Embedding, EmbeddingProvider
+from app.services.embeddings.provider import Embedding, EmbeddingError, EmbeddingProvider
 
 
 def normalized_vector(vector: Embedding | NDArray, dimension: int) -> NDArray[np.float32]:
@@ -39,6 +38,14 @@ class Index:
     vectors: NDArray[np.float32]
     input_hashes: NDArray[np.str_]
     indexed_at: NDArray[np.str_]
+    embedding_space: str = ""
+
+    @property
+    def corpus_version(self) -> str:
+        return input_hash("".join(
+            f"{paper_id}:{digest}\n"
+            for paper_id, digest in zip(self.paper_ids, self.input_hashes, strict=True)
+        ))
 
     def validate(self) -> None:
         if not isinstance(self.model_id, str) or not self.model_id:
@@ -81,22 +88,29 @@ class Index:
         atomic_write(
             path,
             lambda file: np.savez(
-                file, version=1, model_id=self.model_id, dimension=self.dimension,
+                file, version=2 if self.embedding_space else 1,
+                model_id=self.model_id, dimension=self.dimension,
                 paper_ids=self.paper_ids, vectors=self.vectors,
                 input_hashes=self.input_hashes, indexed_at=self.indexed_at,
+                **({"embedding_space": self.embedding_space, "corpus_version": self.corpus_version}
+                   if self.embedding_space else {}),
             ),
         )
 
     @classmethod
     def load(cls, path: Path) -> "Index":
         with np.load(path, allow_pickle=False) as data:
-            if data["version"].item() != 1:
+            version = data["version"].item()
+            if version not in (1, 2):
                 raise ValueError("Unsupported vector index format")
             index = cls(
                 data["model_id"].item(), data["dimension"].item(), data["paper_ids"],
                 data["vectors"], data["input_hashes"], data["indexed_at"],
+                data["embedding_space"].item() if version == 2 else "",
             )
-        index.validate()
+            index.validate()
+            if version == 2 and (not index.embedding_space or data["corpus_version"].item() != index.corpus_version):
+                raise ValueError("Index corpus version or embedding space is invalid")
         return index
 
 
@@ -158,7 +172,7 @@ def _save_window(
     return len(current_rows)
 
 
-def export_index(db: sqlite3.Connection, path: Path, model: str, dimension: int) -> int:
+def export_index(db: sqlite3.Connection, path: Path, model: str, dimension: int, embedding_space: str = "") -> int:
     # Serialize exports and checkpoint writes against this SQLite database.
     with db:
         db.execute("BEGIN IMMEDIATE")
@@ -180,7 +194,7 @@ def export_index(db: sqlite3.Connection, path: Path, model: str, dimension: int)
         index = Index(
             model, dimension, np.array(ids, dtype=np.int64),
             np.stack([np.frombuffer(vector, dtype="<f4") for vector in vectors]).astype(np.float32),
-            np.array(hashes), np.array(dates),
+            np.array(hashes), np.array(dates), embedding_space,
         )
         index.save(path)
     return len(rows)
@@ -205,6 +219,7 @@ async def index_corpus(
     batch_size: int,
     progress: Callable[[IndexingStats], None],
     on_failure: Callable[[int, str], None],
+    embedding_space: str = "",
 ) -> IndexingStats:
     started = time.monotonic()
     _check_model(db, provider.model_id, dimension)
@@ -267,5 +282,5 @@ async def index_corpus(
             ):
                 break
     finally:
-        indexed = export_index(db, path, provider.model_id, dimension)
+        indexed = export_index(db, path, provider.model_id, dimension, embedding_space)
     return report()

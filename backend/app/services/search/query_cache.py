@@ -7,9 +7,9 @@ from time import perf_counter
 import numpy as np
 from numpy.typing import NDArray
 
-from app.services.embeddings.bharatgen import DIMENSION, MODEL_ID, EmbeddingError
+from app.services.embeddings.bharatgen import DIMENSION, MODEL_ID
 from app.services.embeddings.index import input_hash, normalized_vector
-from app.services.embeddings.provider import EmbeddingProvider
+from app.services.embeddings.provider import EmbeddingError, EmbeddingProvider
 
 MAX_ENTRIES = 1000
 
@@ -62,9 +62,13 @@ class SearchUnavailable(RuntimeError):
 
 
 class QueryEmbeddings:
-    def __init__(self, provider: EmbeddingProvider | None, cache: QueryCache | None) -> None:
+    def __init__(self, provider: EmbeddingProvider | None, cache: QueryCache | None,
+                 *, model_id: str = MODEL_ID, dimension: int = DIMENSION, embedding_space: str = "") -> None:
         self.provider = provider
-        self.cache = cache
+        self.cache = cache if not embedding_space else None
+        self.model_id = model_id
+        self.dimension = dimension
+        self.embedding_space = embedding_space
         self._locks = tuple(asyncio.Lock() for _ in range(64))
 
     async def get(self, query: str) -> tuple[NDArray[np.float32], bool, float]:
@@ -89,12 +93,14 @@ class QueryEmbeddings:
             return vector, False, elapsed
 
     async def _embed(self, query: str) -> tuple[NDArray[np.float32], float]:
-        if self.provider is None or self.provider.model_id != MODEL_ID:
-            raise SearchUnavailable("BharatGen query embedding is unavailable")
+        label = "Local" if self.embedding_space else "BharatGen"
+        if (self.provider is None or self.provider.model_id != self.model_id
+                or getattr(self.provider, "metadata", "") != self.embedding_space):
+            raise SearchUnavailable(f"{label} query embedding is unavailable")
         start = perf_counter()
         try:
             raw = await self.provider.embed(query)
-            vector = normalized_vector(raw, DIMENSION)
+            vector = normalized_vector(raw, self.dimension)
         except (EmbeddingError, ValueError):
-            raise SearchUnavailable("BharatGen query embedding is unavailable") from None
+            raise SearchUnavailable(f"{label} query embedding is unavailable") from None
         return vector, (perf_counter() - start) * 1000

@@ -17,7 +17,7 @@ function BenchmarkColumn({ mode, result, overlap, onPaper }: {
   return <section className="benchmark-column" aria-label={semantic ? "Semantic ranking" : "Keyword ranking"}>
     <div className="benchmark-head">
       <Icon size={18} />
-      <div><h2>{semantic ? "BharatGen semantic" : "BM25 keyword"}</h2>
+      <div><h2>{semantic ? "Semantic retrieval" : "BM25 keyword"}</h2>
         <p>{semantic ? "Contextual similarity between embeddings" : "Term matching across titles and abstracts"}</p></div>
       {result && <span className="mono benchmark-time">{formatLatency(result.latency_ms)}</span>}
     </div>

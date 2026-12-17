@@ -2,6 +2,7 @@ import asyncio
 import json
 import sqlite3
 from contextlib import asynccontextmanager, closing
+from dataclasses import replace
 
 import httpx
 import numpy as np
@@ -84,6 +85,34 @@ async def app_client(settings, *, upstream_status=200):
 def ids(response):
     assert response.status_code == 200, response.text
     return [row["paper"]["id"] for row in response.json()["results"]]
+
+
+@pytest.mark.anyio
+async def test_hybrid_fuses_filtered_rank_positions(corpus):
+    payload = {"query": "robot", "categories": ["cs.RO"], "year_from": 2023, "top_k": 5}
+    async with app_client(corpus) as (client, _):
+        semantic = ids(await client.post("/api/search", json=payload))
+        keyword = ids(await client.post("/api/search", json={**payload, "mode": "keyword"}))
+        expected = {
+            paper: sum(1 / (61 + ranking.index(paper)) for ranking in (semantic, keyword) if paper in ranking)
+            for paper in set(semantic + keyword)
+        }
+        result = await client.post("/api/search", json={**payload, "mode": "hybrid"})
+        assert ids(result) == sorted(expected, key=lambda paper: (-expected[paper], paper))
+        assert [row["score"] for row in result.json()["results"]] == pytest.approx(
+            [expected[paper] for paper in ids(result)]
+        )
+
+
+@pytest.mark.anyio
+async def test_vector_space_rejection_preserves_bm25(corpus):
+    previous = Index.load(corpus.vector_index_path)
+    replace(previous, embedding_space='{"revision":"different"}').save(corpus.vector_index_path)
+    assert Index.load(corpus.vector_index_path).corpus_version == previous.corpus_version
+    async with app_client(corpus) as (client, calls):
+        assert (await client.post("/api/search", json={"query": "robot"})).status_code == 503
+        assert (await client.post("/api/search", json={"query": "robot", "mode": "keyword"})).status_code == 200
+        assert not calls
 
 
 def test_fts_bootstrap_from_phase_two_and_tracks_changes(tmp_path):
