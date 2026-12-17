@@ -2,7 +2,14 @@
 
 ## Overview and current phase
 
-ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. The hackathon submission is complete. Phase 7B and Phase 8 on `codex/post-submission-development` completed the 10,000-paper offline corpus and added local research productivity tools.
+ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. The hackathon submission is preserved. Phase 09 freezes the independent 10,000-paper application on `codex/post-submission-development` for the university demo and prepares its separate release.
+
+## Phase 09 evaluation and freeze
+
+- Revalidated the seed, pilot and 10,000-paper index, their mappings and checkpoints, and the pinned quantized E5-small files. The final production smoke passed with external requests blocked, including related-paper lookup, both graph modes, saved papers, citation export, history, mobile statistics and semantic error recovery.
+- Preserved the full 419-pair review pool and published the grades for 25 blinded title-and-abstract pairs across three English case studies. The AI-assisted sample has no independent human review. Rank-ten relevance metrics remain pending. Confirmed all six tested Hindi BM25 misses have zero shared FTS terms and Hybrid retained their semantic ordering.
+- Rechecked all 64 backend and six frontend tests, dependency consistency, TypeScript and the Webpack build. Verified GitHub master at the original submission SHA, with no configured key matches or generated model and corpus files in the release changes. No remote was modified.
+- [Release audit, dataset storage, comparative evaluation and release commands](docs/PHASE9.md) · [Reproducible setup](docs/INSTALL.md)
 
 ## Phase 7B and Phase 8
 

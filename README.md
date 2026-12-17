@@ -1,44 +1,79 @@
 # ResearchGraph
 
-**Discover Research. Connect Knowledge.**
+ResearchGraph V2 is a local discovery workstation for 10,000 computer science papers. It helps researchers find papers when their questions use different terminology or languages than the papers themselves. All three retrieval modes, paper graphs, and workspace features run offline after setup.
 
-ResearchGraph is a multilingual workstation for finding and exploring computer science literature. The BharatGen Embeddathon submission is preserved. Post-submission ResearchGraph can also embed and search locally with multilingual E5 and combine semantic and BM25 rankings.
+| Version | Corpus and model | Status |
+| --- | --- | --- |
+| **V1 · Original hackathon submission** | 1,000 arXiv papers, BharatGen Param 2, 2,048 dimensions | [Submission checkpoint](https://github.com/negiakki/ResearchGraph/tree/fbea08b43087cc417c751ebb64dd9ff3bdb49ae5), locally pinned by `submission-embeddathon`. [Historical evaluation](docs/PHASE5_RESULTS.md) |
+| **V2 · Independent development** | 10,000 arXiv papers, multilingual E5-small, 384 dimensions, quantized ONNX CPU inference | Post-submission work on `codex/post-submission-development`. [Release audit and preliminary evaluation](docs/PHASE9.md) |
 
-**Local demo.** Start the local ONNX provider with its separate paper catalog and index. Once the public model files are downloaded, search, graphs, Saved papers, and Research trails work offline. [Launch commands and demonstration queries](docs/PHASE8.md) · [Initial model setup](docs/PHASE7.md)
+## Research workflow
 
-## Problem and approach
+- **Discover** supports semantic, BM25 keyword, and hybrid retrieval with primary-category and publication-year filters. The original multilingual evaluation uses English, Hindi and Hinglish.
+- **Explore** opens a query landscape or a paper neighbourhood. Weighted cosine links connect objects in the current graph, and NetworkX groups them into communities. Edges record semantic similarity, not citations.
+- **Library** browses metadata and shows the searchable corpus distribution, active model, dimension and offline inference status.
+- **Saved papers** keeps a browser-local reading list and exports BibTeX. Paper details copy BibTeX or APA-style citations from the available metadata.
+- **Research trails** locally retains and reopens Discover searches with their mode and filters. **Benchmark** compares semantic and keyword ranks and timings side by side.
 
-Researchers entering an unfamiliar field may describe their question in a different language or vocabulary from the papers they need. A configured embedding provider puts each query and each paper's title and abstract in the same embedding space. ResearchGraph ranks by cosine similarity and uses the stored vectors to show nearby papers and graph communities. SQLite FTS5 provides BM25 retrieval. Hybrid mode uses reciprocal rank fusion.
-
-- **Discover** supports English, Hindi, and exploratory Hinglish queries, search modes, category and year filters, source links, and paper details.
-- **Explore** shows a semantic landscape for a query or a neighbourhood centred on a paper, with community highlights and accessible paper navigation.
-- **Library** browses the arXiv metadata with pagination and filters.
-- **Saved papers** keeps a local reading list, copies BibTeX and APA-style citations from paper details, and downloads one BibTeX file for the list.
-- **Research trails** reopens recent Discover queries with their search mode, category, dates, and sort.
-- **Benchmark** displays semantic and BM25 rankings and timings side by side. The two scores have separate scales.
-
-![ResearchGraph's search landscape and community inspector, captured during Phase 4 browser verification](docs/images/research-landscape.png)
-
-*Phase 4 browser capture using real results. Treat this screenshot as recorded evidence during a demo.*
-
-## Architecture and stack
+## Architecture
 
 ```mermaid
 flowchart LR
-    Browser["Next.js workstation"] --> API["FastAPI"]
-    Arxiv["arXiv Atom API"] --> Ingest["Metadata ingestion"]
-    Ingest --> DB[("SQLite catalog and FTS5")]
-    DB --> Indexer["Paper embedding and checkpoints"]
-    Indexer <-->|"Titles and abstracts"| Model["BharatGen Param 2 Embedding"]
-    Indexer --> NPZ[("Local NumPy paper index")]
-    API --> DB
-    API --> NPZ
-    API <-->|"Semantic query only"| Model
-    API --> Graph["Cosine links and NetworkX communities"]
-    Graph --> Browser
+    A["arXiv Atom API"] --> B["Category and month quotas · canonical IDs"]
+    B --> C[("SQLite catalog + FTS5")]
+    C --> D["Resumable ONNX document batches"]
+    D --> C
+    D --> E[("Validated model-specific NPZ index")]
+    Q["Next.js workstation"] --> R["FastAPI"]
+    R --> M["Local ONNX query vector"]
+    E --> S["Filtered cosine rank"]
+    M --> S
+    C --> K["BM25 lexical rank"]
+    S --> F["Reciprocal rank fusion"]
+    K --> F
+    S --> G["NetworkX semantic graphs"]
+    F --> Q
+    G --> Q
 ```
 
-The interface uses Next.js, React, TypeScript, Tailwind CSS, Geist, Lucide, Zod, and Cytoscape.js. The backend uses Python, FastAPI, Pydantic, Uvicorn, HTTPX, SQLite FTS5, NumPy, and NetworkX. [Architecture details](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md)
+The arXiv client uses a single connection, rate limiting, bounded retries and a response cache. The corpus contains 1,250 papers in each of eight primary CS categories over 2020–2026. The indexer embeds title and abstract text with the E5 `passage:` prefix, uses the `query:` prefix for live search, truncates at 512 tokens, applies masked mean pooling and normalizes vectors to unit length. SQLite checkpoints let indexing resume without recalculating unchanged inputs. The atomic NPZ records the model revision, configuration and paper/input hashes.
+
+Semantic search orders filtered document vectors by cosine similarity. SQLite FTS5 BM25 uses exact token matching across weighted titles and abstracts. Hybrid ranks the union of the top 50 filtered results from each branch, adding `1/(60 + rank)` where a candidate appears. A lexical branch with no matches leaves semantic ranking order intact.
+
+The stack is Python, FastAPI, SQLite FTS5, ONNX Runtime, NumPy, NetworkX, Next.js, React, TypeScript and Cytoscape.js. [Architecture and index compatibility](docs/ARCHITECTURE.md) · [API contract](docs/API_CONTRACT.md)
+
+## Getting started
+
+The verified setup uses Windows x64, Python 3.11 with SQLite FTS5, Node.js 24 LTS and CPU inference. Start with 8 GB RAM, with 16 GB recommended for development and indexing. No GPU or API key is required. A fresh clone needs dependencies, the pinned public model download, metadata ingestion and a matching generated index. The 1,000-paper setup is the quickest route. [Fresh-clone installation, corpus generation and troubleshooting](docs/INSTALL.md)
+
+Once setup is complete, run these in separate PowerShell terminals from the repository root.
+
+```powershell
+Set-Location backend
+.\.venv\Scripts\python.exe -m scripts.phase8_demo
+```
+
+```powershell
+$env:NEXT_PUBLIC_API_BASE_URL = 'http://127.0.0.1:8007'
+npm --prefix frontend run build -- --webpack
+npm --prefix frontend run start -- --hostname 127.0.0.1 --port 3007
+```
+
+Open [the workstation](http://127.0.0.1:3007). The launcher validates and selects the largest available local index. [Five verified demo queries](docs/PHASE8.md#demonstration-queries) · [Three-minute walkthrough](docs/PHASE9.md#three-minute-offline-demo)
+
+## Benchmarks and limitations
+
+The frozen 10,000-paper run measured 42 queries per mode, with median service latency of **39.07 ms semantic**, **35.20 ms BM25** and **49.12 ms hybrid** on the verified host. Semantic and hybrid returned results for all 42. BM25 returned results for 36 and missed the six Hindi wordings because indexed titles and abstracts lack Devanagari tokens. The preliminary three-query English relevance review is AI-assisted and awaits human review. Its top-five statistics quantify only that sample. [Method and comparative results](docs/PHASE9.md#evaluation)
+
+Titles, abstracts and metadata are indexed. The corpus covers Computer Science and keeps the original December cohorts, which skew the 2023 and 2024 totals. Cross-language agreement describes rankings. Human relevance judgments and rank-ten coverage remain future work. Additional roadmap items include multilingual lexical support, greater temporal coverage, and release artifact provenance. Browser saves and trails are tied to the local browser profile and origin.
+
+## Model and data attribution
+
+V2 uses [intfloat multilingual E5-small](https://huggingface.co/intfloat/multilingual-e5-small) under the upstream model's MIT terms and [ONNX Runtime](https://github.com/microsoft/onnxruntime/blob/main/LICENSE). Metadata comes from [arXiv](https://info.arxiv.org/help/api/tou.html). Papers link back to arXiv. See the [licensing and release audit](docs/PHASE9.md#licensing-and-artifacts) for model and corpus distribution conditions.
+
+## Historical V1 integration
+
+V1 indexed 496 papers from December 2023 and 504 from December 2024. Its original English semantic Precision@5 was 53.33% on six queries with AI-assisted abstract judgments. V1 and V2 use different corpora and relevance samples.
 
 ### BharatGen submission integration
 
@@ -53,63 +88,3 @@ BharatGen Param 2 Embedding (`param2-embedding`) was the sole AI model in the su
 | Phase 5 evaluation | Each of 18 fixed English, Hindi, and Hinglish queries makes one semantic search through the existing single-query path. BM25 runs locally for the same wording. |
 
 `BHARATGEN_BATCH_SIZE` defaults to 2 and accepts 1 for single-text calls. Default request concurrency is 2. The optional persistent query cache is disabled by default and was disabled throughout Phase 5. Paper browsing, BM25, graph algorithms, and paper neighbourhoods make no model calls.
-
-## Dataset
-
-The sample contains **1,000 arXiv papers** across eight Computer Science primary categories: cs.AI, cs.CL, cs.CR, cs.CV, cs.DS, cs.LG, cs.RO, and cs.SE. Each category has 125 records. All papers date from **December 2023 (496)** or **December 2024 (504)**. Filling each annual quota from the newest papers produced strong temporal bias: **67%** of the corpus is dated December 27–31. Retrieval uses titles, abstracts, and metadata. It does not index full-text PDFs. [Corpus audit and data source](docs/CORPUS_AUDIT.md)
-
-## Run from a fresh clone
-
-Install Python 3.11+ with SQLite FTS5, Node.js 20.9+, and npm. From the repository root in PowerShell:
-
-```powershell
-python -m venv backend/.venv
-backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
-npm --prefix frontend ci
-```
-
-Start the backend in one terminal and the frontend in another:
-
-```powershell
-# Backend, from the repository root
-Set-Location backend
-.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-```powershell
-# Frontend, from the repository root
-npm --prefix frontend run dev -- --hostname 127.0.0.1 --port 3000
-```
-
-Open [ResearchGraph](http://127.0.0.1:3000) or [FastAPI docs](http://127.0.0.1:8000/docs). On macOS and Linux, use `.venv/bin/python` in place of the Windows virtual-environment executable and `cd` to change directories. The public API origin defaults to `http://127.0.0.1:8000` and can be set using `frontend/.env.example` as a template.
-
-A fresh clone starts with an empty catalog. Download arXiv metadata without a BharatGen key by running the commands below from `backend/`. The historical windows and quotas are reproducible. arXiv metadata, revisions and API availability can change the exact records.
-
-```powershell
-.venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 62 --from-date 2023-01-01 --to-date 2023-12-31
-Start-Sleep -Seconds 4
-.venv/Scripts/python.exe -m scripts.ingest_arxiv --per-category 63 --from-date 2024-01-01 --to-date 2024-12-31
-```
-
-For the post-submission local demo, follow the Phase 7 setup to embed the catalog without an API key. To reproduce the BharatGen submission where authorized, copy `backend/.env.example` to the ignored `backend/.env` and supply a valid BharatGen key privately. Generate a matching index with `.venv/Scripts/python.exe -m scripts.index_embeddings` from `backend/`, then restart FastAPI. The BharatGen indexer sends titles and abstracts to the provider. An exact reproduction of the submission rankings needs the verified submission catalog and matching vectors. Catalogs, indexes, model files, query caches, and credentials are excluded from Git. [Local setup](docs/PHASE7.md)
-
-| Local data and access | Available features |
-| --- | --- |
-| Ingested paper catalog | Library, metadata, and BM25 search |
-| Catalog plus matching retained paper index | Stored-paper neighbours and neighbourhood graphs |
-| Catalog, index, and active BharatGen credential | New semantic queries, search landscapes, and live comparison |
-| Phase 7 catalog, matching local index, and matching ONNX model | Offline semantic and hybrid search, graphs, and live comparison |
-
-## Evaluation and demonstration
-
-[Phase 6 offline preparation](docs/PHASE6.md) preserves the submitted checkpoint, records the corpus coverage and ranking diagnosis, and separates development data from the demo. The report includes the stratified pilot plan, provider authorization limitation, and held-out BM25 evaluation instructions.
-
-Phase 5 compares English, Hindi, and Hinglish formulations of six information needs. Overlap and exact first-result agreement describe ranking consistency. Separately, the top five semantic results for each of six English queries scored **53.33% macro Precision@5** (16 relevant results out of 30) under AI-assisted title-and-abstract judgments supplied by the project owner. Paper-level developer review is unconfirmed. No independent expert assessment was conducted. Equivalent BM25 relevance judgments were not collected. [Evaluation data, completed judgments, and scorer](evaluation/) · [Phase 5 ranked results and timings](docs/PHASE5_RESULTS.md) · [2–3 minute demo and outage plan](docs/DEMO.md)
-
-Across 18 cross-language pairs, semantic retrieval shared **3.94 of the top five** and **8.06 of the top ten** on average, with **12/18** matching first results. BM25 shared **0.78** and **1.94** respectively, with **3/18** matching first results. BM25 returned no matches for the six Hindi queries in this English-language sample. Median backend service time was **352 ms semantic** and **21 ms BM25**. These are observations from one live run.
-
-## Limitations and future work
-
-The submission dataset covers a temporally concentrated Computer Science sample. Broad or out-of-domain queries can return weak matches. Discover's BharatGen **0.60** low-similarity warning is provisional, configurable through `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD`, and requires calibration against judged queries. Local model thresholds are assessed separately. Cosine is a similarity score. Semantic graph edges represent measured similarity. Communities are graph-local groupings. With the legacy BharatGen provider selected, new semantic queries depend on the external API and BM25 remains available during an outage. [Local threshold observations](docs/PHASE7.md#evaluation-and-thresholds)
-
-The relevance evaluation covers only six English queries and 30 results. Title-and-abstract review can miss details found in full text and can struggle to distinguish closely related tasks, such as machine translation and speech recognition. A larger, independently judged evaluation of both retrieval modes, calibration, broader sampling across months and categories, and verified citation links are future work. [Project status](PROJECT_STATUS.md)

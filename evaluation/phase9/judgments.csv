@@ -1,0 +1,26 @@
+query_id,arxiv_id,grade,rationale
+low-resource-translation-en,2103.15845,1,Normalization for low-resource language modeling without translation experiments
+low-resource-translation-en,2103.15877,2,Auxiliary related-language data for unsupervised English–Kannada translation
+low-resource-translation-en,2104.00041,2,Translation experiments with limited Bambara–French parallel data
+low-resource-translation-en,2104.00106,2,Tests zero-shot transfer and iterative back-translation for low-resource pairs
+low-resource-translation-en,2301.00688,2,Selects translation examples for labeling with active learning
+low-resource-translation-en,2312.00214,2,Proposes scarcity-aware translation training for multilingual pairs
+low-resource-translation-en,2503.24102,2,Tests distillation for smaller models on low-resource translation
+robot-demonstrations-en,2008.13221,1,General robot reinforcement learning from human feedback including demonstrations
+robot-demonstrations-en,2303.16469,2,Manipulation policies learned with limited demonstrations and subsequent experience
+robot-demonstrations-en,2303.16865,0,Survey of legged manipulation rather than imitation learning
+robot-demonstrations-en,2312.15346,2,Maps human video demonstrations to manipulation primitives and tests dishwashing
+robot-demonstrations-en,2404.18383,1,Reusable robotic primitives from demonstrations without clear object-manipulation evidence
+robot-demonstrations-en,2408.15919,2,Retrieves expert demonstrations to control mobile manipulation
+robot-demonstrations-en,2511.00153,2,Retargets egocentric human demonstrations for whole-body manipulation
+robot-demonstrations-en,2611.01190,2,Uses human demonstrations and corrections to train a garment manipulation trajectory generator
+robot-demonstrations-en,2611.01250,1,Uses simulated references to score and select demonstrations rather than focusing on learning from human examples
+se-flaky-tests,2002.06830,0,Privacy compliance in continuous integration without flakiness analysis
+se-flaky-tests,2105.15074,0,Clinical screening task unrelated to software testing
+se-flaky-tests,2204.08888,0,Security findings and feedback in DevOps without test flakiness diagnosis
+se-flaky-tests,2204.10899,1,CI test prioritization for regression faults without isolating flaky tests
+se-flaky-tests,2208.14799,2,Classifies the root-cause categories of flaky software tests
+se-flaky-tests,2408.00033,0,Industrial process faults rather than software-test flakiness
+se-flaky-tests,2503.21947,0,Dynamic application security testing in pipelines without flakiness analysis
+se-flaky-tests,2601.22264,1,Diagnoses intermittent CI job failures across broader causes than individual flaky tests
+se-flaky-tests,2602.23874,0,IoT network-intrusion feature transfer rather than CI tests

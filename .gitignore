@@ -34,6 +34,10 @@ build/
 *.sqlite3-*
 *.npy
 *.npz
+*.onnx
+*.onnx_data
+*.safetensors
+*.pt
 
 # Temporary and local files
 *.log
