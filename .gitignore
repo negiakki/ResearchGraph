@@ -1,0 +1,43 @@
+# Private configuration
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Node and build outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+/frontend/next-env.d.ts
+
+# Generated paper data and vector indices
+/backend/data/*
+!/backend/data/.gitkeep
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.npy
+*.npz
+
+# Temporary and local files
+*.log
+*.tmp
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,30 @@
+from pathlib import Path
+
+from pydantic import SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BACKEND_DIR / ".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+    )
+
+    bharatgen_api_key: SecretStr = SecretStr("")
+    bharatgen_base_url: str = "https://api-3cf4b59f.bharatgen.com/v1"
+    bharatgen_model: str = "param2-embedding"
+    database_path: Path = BACKEND_DIR / "data" / "papers.sqlite3"
+    vector_index_path: Path = BACKEND_DIR / "data" / "vector-index.npz"
+    cors_origins: tuple[str, ...] = (
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    )
+
+    @field_validator("database_path", "vector_index_path")
+    @classmethod
+    def resolve_storage_path(cls, value: Path) -> Path:
+        return (BACKEND_DIR / value.expanduser()).resolve()
