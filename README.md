@@ -51,6 +51,8 @@ The query embedding cache is disabled by default. If organizers permit retention
 
 Graph controls apply node count and similarity threshold explicitly. Zoom, fit, reset, fullscreen, label visibility and coloring are local interactions. The Papers tab provides a keyboard-accessible alternative to the graph canvas. Edges visualize measured semantic similarity. See the [demonstration walkthrough](docs/DEMO.md).
 
+Discover searches the [Computer Science corpus](docs/CORPUS_AUDIT.md). When every returned semantic score is below the provisional **0.60** cosine threshold, Discover keeps the whole result set and shows a low-similarity notice. Set `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD` in `frontend/.env.local` to override the threshold with a number from −1 to 1. Restart the frontend after editing the environment and rebuild for production. The threshold is a display heuristic that requires calibration with judged queries. BM25 uses its own score scale.
+
 Open [the API documentation](http://127.0.0.1:8000/docs) after starting Uvicorn. The [frontend integration contract](docs/API_CONTRACT.md#frontend-integration) describes result, filter, Cytoscape.js and error payloads. The API validates the paper index at startup and reuses it until restart. It builds SQLite's FTS5 index automatically from the existing titles and abstracts.
 
 ```powershell

@@ -1,5 +1,19 @@
 # Retrieval evaluation
 
+## Phase 4.1 manual regression observations
+
+Live browser requests against the unchanged 1,000-paper corpus returned 24 candidates for each semantic query below. These observations describe retrieval order and the interface warning. Human relevance judgments and accuracy measures remain Phase 5 work.
+
+| Query | Best cosine | Observation |
+| --- | ---: | --- |
+| How can machine learning models learn from limited labelled data? | 0.703196 | The top paper was [Neural Networks Against (and For) Self-Training](https://arxiv.org/abs/2401.00575). |
+| कम लेबल वाले डेटा से मशीन लर्निंग मॉडल कैसे सीख सकते हैं? | 0.723546 | The first two papers were [Neural Networks Against (and For) Self-Training](https://arxiv.org/abs/2401.00575) and [Building Efficient Universal Classifiers with Natural Language Inference](https://arxiv.org/abs/2312.17543). |
+| Kam labelled data se machine learning model kaise train karein? | 0.705237 | The Hinglish query returned the same first two paper IDs as the Hindi query, in the same order. |
+| Treatment of cardiovascular diseases in elderly patients | 0.569924 | The low-similarity warning appeared at the provisional 0.60 setting. All 24 results remained accessible. The top result concerned wearable-sensor computing for dementia agitation, a different subject from the query. |
+| How can robots learn without human supervision? | 0.695626 | The first paper was [Subconscious Robotic Imitation Learning](https://arxiv.org/abs/2412.20368). Its title suggests related robotics work, but it does not establish an answer to the supervision question. |
+
+The warning uses the highest cosine among the returned papers. Calibrate this display heuristic with judged in-domain, ambiguous and out-of-domain queries before using it to interpret relevance. The [corpus audit](CORPUS_AUDIT.md) describes the strong date and category selection effects to account for in Phase 5.
+
 Phase 2 records live model probes and qualitative smoke retrieval. Phase 3 adds live endpoint timings and manual-judgment infrastructure. Formal relevance judgments and accuracy metrics remain pending.
 
 ## Phase 3 live API timings

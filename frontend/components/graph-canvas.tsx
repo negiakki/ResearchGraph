@@ -4,10 +4,11 @@ import cytoscape, { type Core, type CoseLayoutOptions, type EdgeSingular, type P
 import { Focus, Maximize, Minus, Plus, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Graph } from "../lib/api";
+import { categoryColor, communityColor, landscapePresentation } from "../lib/graph";
 
-const palette = ["#8296D0", "#8EAAA1", "#B19BBE", "#C1A477", "#BA8993", "#7BA6AE", "#A2AB7B", "#A49480"];
-const categoryOrder = ["cs.AI", "cs.LG", "cs.CV", "cs.CL", "cs.RO", "cs.CR", "cs.DS", "cs.SE"];
-export const communityColor = (index: number) => palette[(index < 0 ? 0 : index) % palette.length];
+function edgeWidth(edge: EdgeSingular) {
+  return 0.35 + 1.15 * Math.max(0, Math.min(1, Number(edge.data("weight"))));
+}
 const layoutOptions: CoseLayoutOptions = {
   name: "cose", randomize: false, animate: false, fit: false,
   nodeRepulsion: () => 4800, idealEdgeLength: () => 76, nodeOverlap: 15,
@@ -23,7 +24,9 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
   const instance = useRef<Core | null>(null);
   const positions = useRef(new Map<string, Position>());
   const select = useRef(onSelect);
-  const [tip, setTip] = useState<{ title: string; category: string; x: number; y: number }>();
+  const [tip, setTip] = useState<{
+    title: string; year: string; category: string; score: number | null; scoreLabel: string; x: number; y: number;
+  }>();
 
   useEffect(() => { select.current = onSelect; }, [onSelect]);
 
@@ -34,20 +37,23 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
       minZoom: 0.15, maxZoom: 4, boxSelectionEnabled: false, selectionType: "single",
       style: [
         { selector: "node", style: {
-          width: 13, height: 13, "background-color": "data(color)", "border-width": 1.35, "border-color": "#0b0e13",
+          width: "data(size)", height: "data(size)", "background-color": "data(color)", "border-width": 1.35, "border-color": "#0b0e13",
           color: "#e8eaf3", "font-size": 9, "text-wrap": "wrap", "text-max-width": "88px",
           "text-valign": "bottom", "text-margin-y": 5, "min-zoomed-font-size": 7,
           "text-outline-color": "#11141b", "text-outline-width": 2,
         } },
-        { selector: "node.anchor", style: { width: 18, height: 18, "border-color": "#cbd4f0", "border-width": 2 } },
+        { selector: "node.anchor", style: { width: 20, height: 20, "border-color": "#cbd4f0", "border-width": 2.5 } },
+        { selector: "node.top-match", style: { "border-color": "#cbd4f0", "border-width": 2.5 } },
         { selector: "edge", style: {
           "curve-style": "straight", "line-color": "#626b83",
-          width: (edge: EdgeSingular) => 0.25 + 1.05 * Number(edge.data("weight")),
+          width: edgeWidth,
           opacity: (edge: EdgeSingular) => 0.16 + 0.49 * Number(edge.data("weight")),
         } },
-        { selector: "node.labelled, node.active", style: { label: "data(shortTitle)" } },
+        { selector: "node.labelled, node.active, node.top-match, node.anchor", style: { label: "data(shortTitle)" } },
+        { selector: "node.in-community", style: { "border-color": "#cbd4f0", "border-width": 2.5 } },
         { selector: "node.active", style: { "border-color": "#eef1f8", "border-width": 3, "z-index": 9 } },
-        { selector: "edge.active", style: { "line-color": "#a2b3e4", opacity: 0.95, width: 2.05, "z-index": 6 } },
+        { selector: "edge.in-community", style: { "line-color": "#899bc1", opacity: 0.85, width: (edge: EdgeSingular) => 1.2 * edgeWidth(edge) } },
+        { selector: "edge.active", style: { "line-color": "#a2b3e4", opacity: 0.95, width: (edge: EdgeSingular) => 1.35 * edgeWidth(edge), "z-index": 6 } },
         { selector: ".dimmed", style: { opacity: 0.2 } },
       ],
     });
@@ -55,7 +61,8 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
     cy.on("tap", "node", (event) => { setTip(undefined); select.current(event.target.id()); });
     cy.on("mouseover", "node", (event) => {
       const { x, y } = event.target.renderedPosition();
-      setTip({ title: event.target.data("title"), category: event.target.data("category"), x, y });
+      const { title, year, category, score, scoreLabel } = event.target.data();
+      setTip({ title, year, category, score, scoreLabel, x, y });
     });
     cy.on("mouseout grab pan zoom", () => setTip(undefined));
     const resize = new ResizeObserver(() => cy.resize());
@@ -70,6 +77,7 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
   useEffect(() => {
     const cy = instance.current;
     if (!cy) return;
+    const { topId, scale } = landscapePresentation(graph);
     cy.batch(() => {
       cy.elements().remove();
       cy.add(graph.elements.nodes.map(({ data }, index) => {
@@ -77,9 +85,11 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
         const angle = index * 2.399963;
         return {
           group: "nodes", position: { x: radius * Math.cos(angle), y: radius * Math.sin(angle) },
-          classes: data.id === graph.center_id ? "anchor" : "",
+          classes: data.id === graph.center_id ? "anchor" : data.id === topId ? "top-match" : "",
           data: {
             id: data.id, title: data.paper.title, category: data.paper.primary_category, community: data.community_id,
+            size: scale.get(data.id) ?? 13, year: data.paper.published_at.slice(0, 4), score: data.score,
+            scoreLabel: graph.mode === "search" ? "Query cosine" : "Centre-paper cosine",
             color: communityColor(graph.communities.findIndex((group) => group.id === data.community_id)),
             shortTitle: data.paper.title.length > 34 ? data.paper.title.slice(0, 32) + "…" : data.paper.title,
           },
@@ -106,11 +116,12 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
     const groups = new Map(graph.communities.map(({ id }, index) => [id, index]));
     cy.batch(() => {
       cy.nodes().forEach((node) => {
-        const index = coloring === "community" ? groups.get(node.data("community")) ?? 0 : categoryOrder.indexOf(node.data("category"));
-        node.data("color", communityColor(index));
+        const color = coloring === "community" ? communityColor(groups.get(node.data("community")) ?? 0)
+          : categoryColor(node.data("category"));
+        node.data("color", color);
         node.toggleClass("labelled", labels);
       });
-      cy.elements().removeClass("active dimmed");
+      cy.elements().removeClass("active dimmed in-community");
       const target = selected ? cy.getElementById(selected) : cy.collection();
       if (target.nonempty()) {
         const hood = target.closedNeighborhood();
@@ -119,7 +130,9 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
         target.connectedEdges().addClass("active");
       } else if (community) {
         const group = cy.nodes().filter((node) => node.data("community") === community);
-        cy.elements().not(group.union(group.edgesWith(group))).addClass("dimmed");
+        const highlighted = group.union(group.edgesWith(group));
+        cy.elements().not(highlighted).addClass("dimmed");
+        highlighted.addClass("in-community");
       }
     });
   }, [graph, selected, community, coloring, labels]);
@@ -138,8 +151,12 @@ export default function GraphCanvas({ graph, selected, community, coloring, labe
 
   return <div className="graph-frame" ref={frame}>
     <div ref={element} className="graph-canvas" aria-label="Interactive semantic graph" />
-    {tip && <div className="graph-tooltip" style={{ left: `clamp(10px, ${tip.x + 13}px, calc(100% - 210px))`,
-      top: `clamp(10px, ${tip.y + 12}px, calc(100% - 84px))` }}><span>{tip.category}</span>{tip.title}</div>}
+    {tip && <div className="graph-tooltip" role="tooltip" style={{ left: `clamp(10px, ${tip.x + 13}px, calc(100% - 236px))`,
+      top: `clamp(10px, ${tip.y + 12}px, calc(100% - 126px))` }}>
+      <span>{tip.category} · {tip.year}</span>
+      {tip.title}
+      {tip.score !== null && <small>{tip.scoreLabel} <span className="mono">{tip.score.toFixed(3)}</span></small>}
+    </div>}
     <div className="graph-zoom" role="group" aria-label="Graph view controls">
       <button className="icon-button" aria-label="Zoom in" title="Zoom in" onClick={() => zoom(1.25)}><Plus size={17} /></button>
       <button className="icon-button" aria-label="Zoom out" title="Zoom out" onClick={() => zoom(0.8)}><Minus size={17} /></button>

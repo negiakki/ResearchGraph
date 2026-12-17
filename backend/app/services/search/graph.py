@@ -7,6 +7,7 @@ from app.models.exploration import (
     CategoryCount, Community, GraphEdge, GraphEdgeData, GraphElements, GraphNode,
     GraphNodeData, GraphOptions, GraphResult, Paper, RankedPaper, RelatedParams,
 )
+from app.services.search.community_labels import representative_terms
 from app.services.search.retrieval import Retrieval
 
 NEIGHBORS_PER_NODE = 3
@@ -30,15 +31,17 @@ def _communities(graph: nx.Graph, papers: dict[int, Paper]) -> list[Community]:
         else:
             groups.extend(nx.community.greedy_modularity_communities(graph.subgraph(component), weight="weight"))
     results = []
-    for group in sorted(groups, key=min):
+    memberships = [sorted(group) for group in sorted(groups, key=min)]
+    for group, term in zip(memberships, representative_terms(memberships, papers), strict=True):
         counts = Counter(papers[paper_id].primary_category for paper_id in group)
         categories = sorted(counts, key=lambda name: (-counts[name], name))
         dominant = [name for name in categories if counts[name] == counts[categories[0]]]
+        category_label = " / ".join(CATEGORY_LABELS.get(name, name) for name in dominant)
         results.append(Community(
             id=f"community-{min(group)}",
-            label=" / ".join(CATEGORY_LABELS.get(name, name) for name in dominant),
+            label=term or f"Community {min(group)} · {category_label}",
             paper_count=len(group),
-            node_ids=[str(paper_id) for paper_id in sorted(group)],
+            node_ids=[str(paper_id) for paper_id in group],
             dominant_categories=[CategoryCount(category=name, paper_count=counts[name]) for name in dominant],
         ))
     return results

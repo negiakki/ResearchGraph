@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, ArrowDown, ArrowRight, Loader2, Search as SearchIcon, SlidersHorizontal } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowRight, Loader2, Search as SearchIcon, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 import type { CategoryCount, Filters, Sort, Stats } from "../lib/api";
 
@@ -78,11 +78,12 @@ export function FilterControls({ filters, onChange, categories, stats, sort, onS
 }
 
 export function StatePanel({ title, children, action, variant = "normal" }: {
-  title: string; children?: ReactNode; action?: ReactNode; variant?: "normal" | "loading" | "error";
+  title: string; children?: ReactNode; action?: ReactNode; variant?: "normal" | "loading" | "error" | "warning";
 }) {
   return (
     <section className={`state-panel ${variant}`} role={variant === "error" ? "alert" : "status"}>
-      {variant === "loading" ? <Loader2 className="spin" size={20} /> : variant === "error" ? <AlertCircle size={20} /> : <ArrowDown size={20} />}
+      {variant === "loading" ? <Loader2 className="spin" size={20} /> : variant === "error" ? <AlertCircle size={20} />
+        : variant === "warning" ? <TriangleAlert size={20} /> : <ArrowDown size={20} />}
       <div><strong>{title}</strong>{children && <div className="state-message">{children}</div>}</div>
       {action}
     </section>

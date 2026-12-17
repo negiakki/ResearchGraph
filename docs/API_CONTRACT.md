@@ -77,6 +77,8 @@ Default CORS permits the local Next.js origins `http://localhost:3000` and `http
 
 The Phase 4 workstation uses the complete `paper` already included in search, library and graph responses to open a detail panel. It fetches `GET /api/papers/{paper_id}/related` on demand. The dedicated single-paper endpoint remains available to other clients. Discover requests up to 24 papers and reveals these locally in batches. Library uses actual offset pagination. Explore requests a new graph when a user applies changed graph parameters. Selection, coloring, labels and view controls work on the current response.
 
+The Phase 4.1 warning is a client-side display heuristic. Search API payloads, order and scores stay the same. Community `label` strings now come from representative terms in the graph papers or a unique ID and category fallback. API clients should use the existing community `id` for identity. Graph node `score` is query cosine for search landscapes and centre-paper cosine for neighbourhood neighbours. The centre paper's score is null.
+
 ## Error behavior
 
 | HTTP status | Meaning |

@@ -9,7 +9,7 @@
   --border: #2e3139;
   --text: #edeef2;
   --secondary: #afb3bf;
-  --muted: #9298a7;
+  --muted: #a0a5b2;
   --accent: #a2b3e4;
   --success: #8db69a;
   --warning: #d0ae73;
@@ -93,6 +93,16 @@ nav a[aria-current="page"] svg { color: #afbee8; }
 .mode-switch button[aria-pressed="true"] { background: #2a3041; border-color: #3b4661; color: #e3eafe; }
 .mode-switch button:hover { color: var(--text); }
 .mode-note { color: var(--muted); font-size: 12px; margin-top: 9px; }
+.corpus-scope { display: flex; align-items: center; gap: 7px; margin-top: 5px; color: var(--secondary); font-size: 12px; }
+.corpus-scope svg { color: var(--accent); }
+.term-help { position: relative; display: inline-flex; vertical-align: middle; }
+.term-help > button { display: grid; place-items: center; min-width: 25px; min-height: 25px; border-radius: 4px; color: var(--secondary); }
+.term-help > button:hover, .term-help > button:focus-visible, .term-help > button[aria-expanded="true"] { color: var(--accent); background: var(--hover); }
+.term-tooltip { position: absolute; top: calc(100% + 5px); left: 0; z-index: 5; display: none; width: 230px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 5px; background: #232836; color: var(--text); font: 12px/1.45 var(--font-geist-sans), sans-serif; }
+.term-tooltip.pinned, .term-help > button:focus-visible + .term-tooltip { display: block; }
+@media (hover: hover) { .term-help > button:hover + .term-tooltip { display: block; } }
+.graph-legend .term-tooltip { top: auto; bottom: calc(100% + 5px); }
+.inspector-content .term-tooltip { left: auto; right: -22px; }
 .filter-section { margin-top: 14px; }
 .filter-section summary { width: fit-content; color: var(--secondary); font-size: 12px; }
 .filter-section .filter-controls { margin-top: 9px; }
@@ -130,7 +140,7 @@ select, .graph-options input:not([type="checkbox"]) { border: 1px solid var(--bo
 .title-button:hover { color: var(--accent); }
 .authors { overflow-wrap: anywhere; color: var(--secondary); font-size: 12px; }
 .abstract-preview { color: var(--secondary); margin-top: 7px; font-size: 13px; overflow-wrap: anywhere; }
-.paper-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 15px; margin-top: 9px; font-size: 11px; color: var(--secondary); }
+.paper-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 15px; margin-top: 9px; font-size: 12px; color: var(--secondary); }
 .paper-actions a { display: inline-flex; align-items: center; gap: 4px; }
 .paper-score { flex: 0 0 auto; display: grid; text-align: right; min-width: 76px; color: var(--muted); font-size: 10px; padding-top: 5px; }
 .paper-score strong { font-size: 17px; color: var(--accent); font-weight: 540; }
@@ -138,6 +148,8 @@ select, .graph-options input:not([type="checkbox"]) { border: 1px solid var(--bo
 .state-panel { display: flex; align-items: flex-start; gap: 11px; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; background: #181b22; margin-block: 16px; min-width: 0; }
 .state-panel > svg { color: var(--accent); }
 .state-panel.error > svg { color: var(--error); }
+.state-panel.warning { border-color: #574932; }
+.state-panel.warning > svg { color: var(--warning); }
 .state-panel strong { display: block; font-size: 13px; font-weight: 630; }
 .state-message { color: var(--secondary); font-size: 12px; margin-top: 3px; overflow-wrap: anywhere; }
 .state-message a { text-decoration: underline; color: var(--accent); }
@@ -186,13 +198,17 @@ select, .graph-options input:not([type="checkbox"]) { border: 1px solid var(--bo
 .graph-frame { height: clamp(390px, 63vh, 720px); position: relative; background: #11141b radial-gradient(#293040 0.75px, transparent 0.75px) 0 0 / 16px 16px; }
 .graph-frame:fullscreen { height: 100%; width: 100%; }
 .graph-canvas { width: 100%; height: 100%; min-width: 0; }
-.graph-tooltip { position: absolute; z-index: 2; pointer-events: none; width: min(200px, 70%); overflow-wrap: anywhere; border-radius: 5px; border: 1px solid #414961; background: #232836; color: var(--text); padding: 7px 8px; font-size: 11px; line-height: 1.28; }
-.graph-tooltip span { display: block; color: var(--accent); margin-bottom: 4px; }
+.graph-tooltip { position: absolute; z-index: 2; pointer-events: none; width: min(226px, 70%); overflow-wrap: anywhere; border-radius: 5px; border: 1px solid #414961; background: #232836; color: var(--text); padding: 8px 9px; font-size: 12px; line-height: 1.4; }
+.graph-tooltip > span { display: block; color: var(--accent); margin-bottom: 4px; }
+.graph-tooltip small { display: block; margin-top: 5px; color: var(--secondary); font-size: 11px; }
+.graph-tooltip small span { color: var(--accent); }
 .graph-zoom { display: grid; gap: 5px; position: absolute; right: 8px; bottom: 8px; }
 .graph-zoom .icon-button { min-width: 34px; min-height: 34px; background: #1f2431; border-color: #363e53; }
 .graph-legend { border-top: 1px solid var(--border); }
 .graph-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.graph-legend i.graph-legend-ring { width: 10px; height: 10px; border: 2px solid var(--accent); background: transparent; }
 .graph-legend b { width: 15px; height: 1px; background: #a2b3cf; }
+.graph-focus-status { color: var(--accent); overflow-wrap: anywhere; }
 .graph-empty { min-height: 390px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--secondary); }
 .graph-empty > svg { color: var(--accent); }
 .graph-empty h2 { font-size: 20px; margin: 12px 0 6px; color: var(--text); font-weight: 610; }
@@ -211,9 +227,9 @@ select, .graph-options input:not([type="checkbox"]) { border: 1px solid var(--bo
 .community { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 7px; align-items: start; text-align: left; width: 100%; padding: 8px 4px; font-size: 12px; border-radius: 4px; min-height: 44px; }
 .community:hover, .community[aria-pressed="true"] { background: #262e41; }
 .community strong { font-weight: 550; overflow-wrap: anywhere; }
-.community small { display: block; color: var(--muted); }
+.community small { display: block; color: var(--muted); font-size: 11px; }
 .community .mono { color: var(--accent); font-size: 11px; }
-.community-dot { margin-top: 4px; width: 8px; height: 8px; border-radius: 50%; }
+.community-dot { margin-top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 .node-list .title-button { padding: 8px 2px; width: 100%; min-height: 36px; font-size: 12px; }
 
 .library-controls { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
@@ -255,6 +271,10 @@ select, .graph-options input:not([type="checkbox"]) { border: 1px solid var(--bo
   .drawer-content nav a { min-height: 46px; }
 }
 @media (max-width: 680px) {
+  .term-help > button { min-width: 30px; min-height: 30px; }
+  .term-help .term-tooltip, .graph-legend .term-tooltip, .inspector-content .term-tooltip {
+    position: fixed; top: auto; bottom: 14px; left: 14px; right: 14px; width: auto;
+  }
   .content-width { padding-inline: 15px; }
   .discover-initial { padding-top: 34px; }
   .route-content, .discover-active { padding-top: 23px; }

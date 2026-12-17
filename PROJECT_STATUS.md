@@ -2,7 +2,14 @@
 
 ## Overview and current phase
 
-ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 4 was completed and verified on December 17, 2026.
+ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 4.1 was verified on December 17, 2026.
+
+## Phase 4.1 refinements
+
+- Discover identifies the Computer Science scope. A display-only warning appears when the best returned cosine is below `NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD` (default **0.60**). Results stay accessible and BM25 keeps its own scoring behavior. The cutoff is provisional and requires human relevance calibration.
+- Explore uses bounded node sizes for landscape query similarity, a visible top-match marker and a distinct neighbourhood centre. Hover and the keyboard paper list show year and available similarity scores. Community focus highlights group nodes and internal edges while preserving graph and view controls.
+- Community detection is unchanged. Labels use graph-local title-weighted TF-IDF across paper titles and abstracts, with unique ID and category fallbacks. Secondary text and inline explanations are clearer within the existing dark design.
+- Corpus audit confirmed 496 papers from December 2023 and 504 from December 2024, with 125 papers per selected primary category. Newest-first quota selection explains the year-end skew. [Full distribution and limitations](docs/CORPUS_AUDIT.md)
 
 ## Implemented
 
@@ -25,6 +32,10 @@ ResearchGraph is a multilingual literature discovery and graph exploration frame
 - The tested landscape returned 24 nodes, 48 semantic edges and 5 communities. The tested neighbourhood returned 24 nodes, 56 semantic edges and 4 communities. One English Benchmark run returned 8 papers per branch at 448 ms semantic and 23 ms keyword. These are single-run times.
 - Checked layout at **1440, 1280, 768 and 390 px** with no horizontal overflow. Inspected real desktop and mobile captures, removed the misplaced desktop menu control, and refined graph sizing and legibility.
 - Local captures are in `backend/data/phase4-screenshots/`. [API integration contract](docs/API_CONTRACT.md#frontend-integration) · [Demonstration workflow](docs/DEMO.md)
+
+Phase 4.1 verification covered 56 backend tests and 3 focused frontend tests, dependency checks, frontend type checking and production build. Live browser searches reproduced the same first two Hindi and Hinglish papers. The cardiovascular query showed the warning at 0.569924 and kept all 24 returned matches available. The robotics query led with an imitation-learning paper. The ordered 1,000 SQLite paper vectors and exported NPZ matched their pre-change SHA-256 checksums. [Regression observations for Phase 5](docs/EVALUATION.md#phase-41-manual-regression-observations)
+
+The browser also verified graph hover, selection, keyboard paper navigation, community focus and the distinct neighbourhood centre. The tested robotics graph had 24 nodes, 55 edges and four distinct labels. BM25 and category/year filters worked, and the layout fit at 1440, 1280, 768 and 390 px, including a touch-opened graph tooltip. A separate keyless backend produced the expected HTTP 503, with explicit keyword recovery and paper neighbourhoods still working.
 
 ## Limitations and decisions
 
@@ -52,7 +63,7 @@ Open [ResearchGraph](http://127.0.0.1:3000). Configure a different public FastAP
 
 ## Latest Git checkpoint
 
-`phase-4` labels `feat: build ResearchGraph discovery workstation`. Run `git log -1 phase-4` to display its hash.
+`phase-4.1` labels `fix: refine research search and graph usability`. Run `git log -1 phase-4.1` to display its hash.
 
 ## Next phase
 

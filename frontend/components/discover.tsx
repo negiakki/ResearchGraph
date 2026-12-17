@@ -5,8 +5,10 @@ import { ArrowUpRight, BookOpen, GitFork, ListFilter, Network, Waypoints } from 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Paper, SearchRequest, SearchResult } from "../lib/api";
+import { lowSimilarityBest, parseLowSimilarityThreshold } from "../lib/relevance";
 import { initialGraph, useWorkspace } from "../lib/workspace";
 import { PaperDrawer, PaperRow } from "./papers";
+import { helpText, TermHelp } from "./term-help";
 import { FilterControls, formatCount, formatLatency, QueryBox, StatePanel } from "./ui";
 
 const examples = [
@@ -15,6 +17,7 @@ const examples = [
   { label: "Security", text: "Methods for detecting phishing emails and malicious links." },
   { label: "Machine learning · Hinglish", text: "Kam labelled data se machine learning model kaise train karein?" },
 ];
+const lowSimilarityThreshold = parseLowSimilarityThreshold(process.env.NEXT_PUBLIC_LOW_SIMILARITY_THRESHOLD);
 
 function Results({ result, input, onPaper }: { result: SearchResult; input: SearchRequest; onPaper: (paper: Paper) => void }) {
   const [visible, setVisible] = useState(10);
@@ -22,14 +25,20 @@ function Results({ result, input, onPaper }: { result: SearchResult; input: Sear
   const router = useRouter();
   const { categories, year_from, year_to } = input;
   const activeFilters = [...(categories ?? []), ...(year_from || year_to ? [`${year_from ?? "Any"}–${year_to ?? "Any"}`] : [])];
+  const lowBest = lowSimilarityBest(result.mode, result.results, lowSimilarityThreshold);
 
   return <section className="results" aria-label="Search results">
     <div className="result-head">
       <div>
-        <h2>{result.result_count} {result.result_count === 1 ? "paper" : "papers"} returned</h2>
+        <h2>{result.result_count} {result.mode === "semantic" && input.sort === "relevance"
+          ? result.result_count === 1 ? "closest available match" : "closest available matches"
+          : result.result_count === 1 ? "paper returned" : "papers returned"}</h2>
         <p className="result-query" dir="auto">{input.query}</p>
         <p className="result-meta">
-          <span>{result.mode === "semantic" ? "Semantic" : "Keyword · BM25"}</span><span className="divider-dot" />
+          <span>{result.mode === "semantic" ? "Semantic" : "Keyword · BM25"}</span>
+          <TermHelp label={result.mode === "semantic" ? "cosine similarity" : "BM25"}>
+            {result.mode === "semantic" ? helpText.cosine : helpText.bm25}
+          </TermHelp><span className="divider-dot" />
           <span className="mono">{formatLatency(result.latency_ms)}</span>
           {activeFilters.map((filter) => <span className="meta-tag" key={filter}>{filter}</span>)}
         </p>
@@ -39,6 +48,10 @@ function Results({ result, input, onPaper }: { result: SearchResult; input: Sear
         router.push("/explore");
       }}><Network size={16} /> Explore research landscape</button>}
     </div>
+    {lowBest !== null && <StatePanel title="Low semantic similarity" variant="warning">
+      The strongest returned match scored {lowBest.toFixed(3)}, below the provisional warning threshold of {lowSimilarityThreshold.toFixed(3)}.
+      Results come from the Computer Science index. Check their abstracts for relevance.
+    </StatePanel>}
     {!result.results.length && <StatePanel title="No matching papers">Try a different query or broaden your category and year filters.</StatePanel>}
     {result.results.slice(0, visible).map((row) => <PaperRow key={row.paper.id} {...row} position={row.rank} mode={result.mode} onDetails={onPaper} />)}
     {visible < result.results.length && <div className="pagination"><button className="button" onClick={() => setVisible(visible + 10)}>Show more results</button><span>Showing {visible} of {result.result_count} returned</span></div>}
@@ -66,7 +79,12 @@ export function Discover() {
             <button type="button" aria-pressed={draft.mode === "keyword"} onClick={() => setDraft({ ...draft, mode: "keyword" })}><ListFilter size={15} /> Keyword</button>
           </div>
         </QueryBox>
-        <div className="mode-note">{draft.mode === "semantic" ? "Find papers by meaning across English and Hindi." : "Find papers using traditional BM25 text retrieval."}</div>
+        <div className="mode-note">{draft.mode === "semantic" ? "Find papers by meaning across languages." : "Find papers using traditional BM25 text retrieval."}
+          {" "}<TermHelp label={draft.mode === "semantic" ? "semantic search" : "BM25 retrieval"}>
+            {draft.mode === "semantic" ? helpText.semantic : helpText.bm25}
+          </TermHelp>
+        </div>
+        <p className="corpus-scope"><BookOpen size={14} /> This index covers Computer Science papers from arXiv.</p>
         <details className="filter-section" open={initial ? undefined : true}>
           <summary>Search filters</summary>
           <FilterControls filters={draft} onChange={(filters) => setDraft({ ...draft, ...filters })}

@@ -6,13 +6,14 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, List, Network, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Graph, type GraphOptions, type Paper } from "../lib/api";
+import { communityColor, landscapePresentation } from "../lib/graph";
 import { useRequest } from "../lib/use-request";
 import { initialGraph, useWorkspace } from "../lib/workspace";
 import { PaperDetails } from "./papers";
+import { helpText, TermHelp } from "./term-help";
 import { formatCount, StatePanel } from "./ui";
 
 const GraphCanvas = dynamic(() => import("./graph-canvas"), { ssr: false, loading: () => <StatePanel title="Loading graph canvas" variant="loading" /> });
-const colors = ["#8296D0", "#8EAAA1", "#B19BBE", "#C1A477", "#BA8993", "#7BA6AE", "#A2AB7B", "#A49480"];
 
 function GraphWorkspace({ paperId }: { paperId?: number }) {
   const { landscape, setLandscape } = useWorkspace();
@@ -79,6 +80,7 @@ function GraphWorkspace({ paperId }: { paperId?: number }) {
   }
 
   const labelId = paper?.id !== undefined ? String(paper.id) : undefined;
+  const topId = graph ? landscapePresentation(graph).topId : undefined;
   return (
     <div className="explore-page">
       <div className="explore-heading">
@@ -127,7 +129,12 @@ function GraphWorkspace({ paperId }: { paperId?: number }) {
                 const node = graph.elements.nodes.find(({ data }) => data.id === id);
                 if (node) selectPaper(node.data.paper);
               }} /> : <StatePanel title="No papers in this graph">Try a broader topic or fewer filters in Discover.</StatePanel>}
-            <div className="graph-legend"><span><i /> Papers</span><span><b /> Semantic similarity</span><span className="muted">Pan or zoom to inspect connections.</span></div>
+            <div className="graph-legend">
+              <span><i /> {paperId ? "Papers" : "Papers sized by query similarity"}</span>
+              <span><i className="graph-legend-ring" /> {paperId ? "Centre paper" : "Top match"}</span>
+              <span><b /> Semantic similarity only <TermHelp label="semantic edges">{helpText.edges}</TermHelp></span>
+              {focus && <span className="graph-focus-status" role="status">Focused on {graph.communities.find(({ id }) => id === focus)?.label}</span>}
+            </div>
           </>}
         </section>
         {graph && <aside className="graph-inspector" aria-label="Graph inspector">
@@ -139,7 +146,7 @@ function GraphWorkspace({ paperId }: { paperId?: number }) {
           {tab === "details" && (paper ? <PaperDetails key={paper.id} paper={paper} onPaper={selectPaper} currentNeighbourhood={paperId} /> :
             <StatePanel title="Select a paper">Choose a graph node or use the Papers list.</StatePanel>)}
           {tab === "communities" && <div className="inspector-content">
-            <h2>Research communities</h2>
+            <h2>Research communities <TermHelp label="communities">{helpText.communities}</TermHelp></h2>
             <p>Communities are automatically grouped using semantic relationships between indexed papers.</p>
             <ul className="communities">
               {graph.communities.map((group, index) => <li key={group.id}>
@@ -147,7 +154,7 @@ function GraphWorkspace({ paperId }: { paperId?: number }) {
                   setSelected(null);
                   setFocus(focus === group.id ? undefined : group.id);
                 }}>
-                  <span className="community-dot" style={{ backgroundColor: colors[index % colors.length] }} />
+                  <span className="community-dot" style={{ backgroundColor: coloring === "community" ? communityColor(index) : undefined }} />
                   <span><strong>{group.label}</strong><small>{group.dominant_categories.map((item) => item.category).join(" · ")}</small></span>
                   <span className="mono" aria-label={`${group.paper_count} papers`}>{group.paper_count}</span>
                 </button>
@@ -159,7 +166,12 @@ function GraphWorkspace({ paperId }: { paperId?: number }) {
             <h2>Papers in this graph</h2>
             <ul className="node-list">{graph.elements.nodes.map(({ data }) => <li key={data.id}>
               <button type="button" className="title-button" onClick={() => selectPaper(data.paper)} aria-pressed={labelId === data.id}>
-                <span className="paper-eyebrow">{data.paper.primary_category}</span>{data.paper.title}</button>
+                <span className="paper-eyebrow">
+                  {data.paper.primary_category} · {data.paper.published_at.slice(0, 4)}
+                  {data.id === graph.center_id && " · Centre paper"}
+                  {data.id === topId && " · Top match"}
+                  {data.score !== null && ` · Cosine ${data.score.toFixed(3)}`}
+                </span>{data.paper.title}</button>
             </li>)}</ul>
           </div>}
         </aside>}
