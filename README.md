@@ -38,7 +38,17 @@ The interface uses Next.js, React, TypeScript, Tailwind CSS, Geist, Lucide, Zod,
 
 ### BharatGen integration
 
-BharatGen Param 2 Embedding (`param2-embedding`) is the sole AI model. Paper indexing embeds each title and abstract and stores a **2,048-dimensional** normalized vector. Search, comparison, and search landscapes embed the user's query on demand through FastAPI. The probe and smoke-retrieval CLIs and Phase 5 evaluation also make query embedding requests. BM25, paper browsing, graph algorithms, and stored-paper neighbourhoods use local data. Private keys stay on the server. Persistent query caching is disabled by default and was disabled for the evaluation.
+BharatGen Param 2 Embedding (`param2-embedding`) is the sole AI model. The backend sends JSON with `POST https://api-3cf4b59f.bharatgen.com/v1/embeddings` and a server-side bearer credential. A single request accepts one string, such as `{"model":"param2-embedding","input":"How can robots learn from demonstrations?"}`. A two-input batch uses an ordered string array in the same `input` field. The provider checks the model and validates **2,048 finite values per vector**. Batch responses are reordered by returned index. Paper vectors are L2-normalized and stored locally as float32.
+
+| Call | Input and batching |
+| --- | --- |
+| Corpus indexing, `scripts.index_embeddings` | One `Title: <title>\n\nAbstract: <abstract>` string per new or changed paper. Uses batches of up to two strings by default and sends a lone item as a single string. An invalid batch request can be split into individual calls. |
+| Live semantic query, `POST /api/search` | One whitespace-normalized query string when the filtered collection needs an embedding and the optional cache misses. |
+| Live comparison, `POST /api/search/compare`, and search landscape, `POST /api/graph/search` | Each uses the same single-query embedding path for its semantic result. Comparison also runs local BM25. |
+| Diagnostics and smoke retrieval, `scripts.probe_bharatgen` and `scripts.smoke_retrieval` | The diagnostics send individual sample and multilingual strings plus a two-text batch. Smoke retrieval sends the chosen query as one string, or batches the built-in queries in pairs. The submission preflight used one diagnostic string. |
+| Phase 5 evaluation | Each of 18 fixed English, Hindi, and Hinglish queries makes one semantic search through the existing single-query path. BM25 runs locally for the same wording. |
+
+`BHARATGEN_BATCH_SIZE` defaults to 2 and accepts 1 for single-text calls. Default request concurrency is 2. The optional persistent query cache is disabled by default and was disabled throughout Phase 5. Paper browsing, BM25, graph algorithms, and paper neighbourhoods make no model calls.
 
 ## Dataset
 
@@ -87,7 +97,7 @@ For semantic features, copy `backend/.env.example` to the ignored `backend/.env`
 
 ## Evaluation and demonstration
 
-Phase 5 compares English, Hindi, and Hinglish formulations of six information needs. The recorded metrics are top-5 and top-10 overlap, exact first-result agreement, and measured latency. The experiment uses unjudged queries, so the observations measure ranking consistency and coverage. [Evaluation protocol and earlier observations](docs/EVALUATION.md) · [Phase 5 ranked results and timings](docs/PHASE5_RESULTS.md) · [2–3 minute demo and outage plan](docs/DEMO.md)
+Phase 5 compares English, Hindi, and Hinglish formulations of six information needs. The recorded metrics are top-5 and top-10 overlap, exact first-result agreement, and measured latency. They describe ranking consistency and coverage. **Retrieval accuracy is pending human judgment.** The [evaluation folder](evaluation/) contains all queries, recorded product outputs, and a blank top-five relevance sheet with a Precision@5 scorer. [Phase 5 ranked results and timings](docs/PHASE5_RESULTS.md) · [2–3 minute demo and outage plan](docs/DEMO.md)
 
 Across 18 cross-language pairs, semantic retrieval shared **3.94 of the top five** and **8.06 of the top ten** on average, with **12/18** matching first results. BM25 shared **0.78** and **1.94** respectively, with **3/18** matching first results. BM25 returned no matches for the six Hindi queries in this English-language sample. Median backend service time was **352 ms semantic** and **21 ms BM25**. These are observations from one live run.
 

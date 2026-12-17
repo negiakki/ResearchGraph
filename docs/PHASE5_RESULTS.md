@@ -4,7 +4,7 @@ Started **2026-12-17T20:21:15+05:30** on the verified 1,000-paper index. A separ
 
 ## Method
 
-[Query set](../backend/evaluation/phase5_queries.jsonl) fixes English, Hindi, and Hinglish wording for six information needs. Each query requested top 10, relevance sort, and no category or date filters. The first five form the top-5 list. The existing FastAPI search endpoint ran in-process, with real BharatGen requests for semantic retrieval and SQLite FTS5 for BM25. The persistent query cache was explicitly disabled. The recorded evidence contains paper IDs, links, and timing observations.
+[Query set](../evaluation/queries.jsonl) fixes English, Hindi, and Hinglish wording for six information needs. Each query requested top 10, relevance sort, and no category or date filters. The first five form the top-5 list. The existing FastAPI search endpoint ran in-process, with real BharatGen requests for semantic retrieval and SQLite FTS5 for BM25. The persistent query cache was explicitly disabled. The [recorded outputs](../evaluation/product_outputs.jsonl) contain paper IDs, titles, links, and timing observations.
 
 Overlap counts shared arXiv IDs between the two returned prefixes. Top-1 agreement counts identical first-ranked paper IDs. Empty results contribute zero overlap and no top-1 agreement. The comparisons describe consistency and coverage across these queries. Human relevance labels were unavailable, so no accuracy, precision, recall, or MRR is reported.
 

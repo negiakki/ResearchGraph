@@ -11,7 +11,13 @@ ResearchGraph is a multilingual literature discovery and graph exploration frame
 - The 1,000 SQLite vectors and exported NPZ matched the Phase 4.1 checksums. SQLite integrity passed.
 - Verified 56 backend tests, 3 frontend tests, dependency consistency, TypeScript checking, and the Next.js production build.
 - The README documents fresh-clone reproduction, local artifact requirements, limitations, and the API dependency. The demo includes a timed script and an outage plan. [README](README.md) · [Demo](docs/DEMO.md)
-- Local branch `master` tracks `origin/master` at the existing [GitHub repository](https://github.com/negiakki/ResearchGraph). Synchronization of the local Phase 4.1 and Phase 5 checkpoints awaits repository confirmation.
+- Local branch `master` tracks `origin/master` at the [GitHub repository](https://github.com/negiakki/ResearchGraph). Phase 4.1 and Phase 5 are published there. GitHub reported public visibility during the compliance pass.
+
+## Embeddathon compliance
+
+- The README enumerates Param 2 call sites and their endpoint, input, batching, and dimensions. The existing backend is the sole model caller.
+- The [evaluation directory](evaluation/) contains all 18 fixed queries, 36 observed outputs, timing and agreement references, and a 30-row English semantic top-five sheet with a standard-library Precision@5 scorer.
+- Relevance fields remain blank pending human review. Retrieval accuracy is the outstanding submission requirement.
 
 ## Phase 4.1 refinements
 
@@ -76,4 +82,4 @@ Open [ResearchGraph](http://127.0.0.1:3000). Configure a different public FastAP
 
 ## Next phase
 
-Confirm the GitHub remote, then synchronize the verified checkpoints. Use the timed demo script and submit via the organizer's portal. Human relevance judgments and broader corpus coverage are follow-up work.
+Complete the human relevance sheet and record the measured Precision@5. Use the timed demo script and submit through the organizer's portal.
