@@ -30,3 +30,7 @@ The CLI rounds the macro score to `0.53`. The exact result is 16/30, rounded to 
 ## Public sharing
 
 The exports contain recorded rankings and timing measurements plus arXiv bibliographic metadata, including titles and abstracts. arXiv permits redistribution of descriptive API metadata under CC0. The exports exclude paper PDFs, credentials, databases, and both query and corpus embeddings. [arXiv API terms](https://info.arxiv.org/help/api/tou.html)
+
+## Post-submission held-out set
+
+[Phase 6 queries](phase6/queries.jsonl) add 24 English information needs across eight CS areas. The submitted files above remain frozen. A local BM25 run captured up to ten papers per query. The depth-five review pool deduplicates canonical IDs per query and omits the ranking method, ranks and scores. It currently contains BM25 candidates. Relevance fields are blank. See [Phase 6](../docs/PHASE6.md#held-out-evaluation) for reproduction and the limits of the evidence.

@@ -99,15 +99,11 @@ def parse_feed(content: bytes) -> tuple[list[Paper], int]:
     return papers, len(entries)
 
 
-def store_papers(connection: sqlite3.Connection, papers: list[Paper]) -> None:
-    with connection:
-        connection.executemany(
-            """
-            INSERT INTO papers (
-                source, external_id, title, abstract, authors_json, primary_category,
-                additional_categories_json, published_at, updated_at, original_url
-            ) VALUES ('arxiv', ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (source, external_id) DO UPDATE SET
+def store_papers(
+    connection: sqlite3.Connection, papers: list[Paper], *, preserve_existing: bool = False
+) -> None:
+    on_conflict = "DO NOTHING" if preserve_existing else """
+            DO UPDATE SET
                 title = excluded.title, abstract = excluded.abstract,
                 authors_json = excluded.authors_json,
                 primary_category = excluded.primary_category,
@@ -116,6 +112,15 @@ def store_papers(connection: sqlite3.Connection, papers: list[Paper]) -> None:
                 original_url = excluded.original_url
             WHERE COALESCE(excluded.updated_at, excluded.published_at) >
                   COALESCE(papers.updated_at, papers.published_at)
+    """
+    with connection:
+        connection.executemany(
+            f"""
+            INSERT INTO papers (
+                source, external_id, title, abstract, authors_json, primary_category,
+                additional_categories_json, published_at, updated_at, original_url
+            ) VALUES ('arxiv', ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (source, external_id) {on_conflict}
             """,
             (
                 (
@@ -181,7 +186,10 @@ def ingest_category(
     last: date,
     *,
     refresh: bool = False,
+    preserve_existing: bool = False,
 ) -> int:
+    if refresh and preserve_existing:
+        raise ValueError("Refresh cannot replace metadata in an additive run")
     query = f"cat:{category} AND submittedDate:[{first:%Y%m%d}0000 TO {last:%Y%m%d}2359]"
     if not refresh:
         existing = connection.execute(
@@ -195,6 +203,10 @@ def ingest_category(
         known_ids = {row[0] for row in existing}
     else:
         known_ids = set()
+    existing_ids = (
+        {row[0] for row in connection.execute("SELECT external_id FROM papers WHERE source = 'arxiv'")}
+        if preserve_existing else set()
+    )
 
     for offset in range(0, 30000, PAGE_SIZE):
         if len(known_ids) >= target:
@@ -205,13 +217,14 @@ def ingest_category(
             if (
                 paper.primary_category == category
                 and paper.external_id not in known_ids
+                and paper.external_id not in existing_ids
                 and first.isoformat() <= paper.published_at[:10] <= last.isoformat()
             ):
                 selected.append(paper)
                 known_ids.add(paper.external_id)
                 if len(known_ids) >= target:
                     break
-        store_papers(connection, selected)
+        store_papers(connection, selected, preserve_existing=preserve_existing)
         if raw_count < PAGE_SIZE:
             break
     return len(known_ids)

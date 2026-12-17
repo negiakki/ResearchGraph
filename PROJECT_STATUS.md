@@ -2,7 +2,15 @@
 
 ## Overview and current phase
 
-ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. Phase 5 completed the deadline-prioritized evaluation and submission documentation on December 17, 2026.
+ResearchGraph is a multilingual literature discovery and graph exploration framework for computer science. The hackathon submission is complete. Phase 6 on `codex/post-submission-development` covers offline evaluation and corpus-expansion preparation.
+
+## Phase 6 status
+
+- The local `submission-embeddathon` tag pins `fbea08b43087cc417c751ebb64dd9ff3bdb49ae5`. The submitted SQLite and NPZ were backed up locally in `backend/data/submission-fbea08b/`. The equivalent development clone is in `backend/data/phase6-development/`.
+- A one-request BharatGen probe returned HTTP 200, validated a finite 2,048-dimensional vector, and took 1,603.7 ms. The project owner confirmed no post-submission authorization for bulk access or retention. The corpus remains 1,000 papers, 1,000 reused embeddings, zero new corpus vectors, and an 8,553,850-byte index.
+- Analysis found thin direct coverage for low-resource translation, an observable ranking failure for object detection, and limited direct coverage plus a ranking mismatch for phishing detection. The submitted 53.33% Precision@5 and all previous judgments are preserved.
+- The dry-run stratified expansion and additive metadata checkpoints are prepared. The 10,000-paper stage requires a validated 2,000-paper pilot. Neither stage ran.
+- The frozen held-out set contains 24 English needs. Offline BM25 produced 24 ranked lists and a 120-row deduplicated depth-five review pool with blank judgments. The backend suite passed 60 tests, the three frontend tests passed, and frontend type checking and production build passed. [Full Phase 6 report](docs/PHASE6.md)
 
 ## Phase 5 submission readiness
 
@@ -79,8 +87,8 @@ Open [ResearchGraph](http://127.0.0.1:3000). Configure a different public FastAP
 
 ## Latest Git checkpoint
 
-`phase-5` labels `docs: prepare hackathon evaluation and demo`. Run `git log -1 phase-5` to display its hash.
+`submission-embeddathon` is the submitted version. For the local Phase 6 checkpoint, run `git log -1 codex/post-submission-development`.
 
-## Next phase
+## Phase 6 continuation
 
-Use the timed demo script and submit through the organizer's portal. Independent expert judging and matched BM25 relevance evaluation remain follow-up work.
+The held-out pool is ready for human review. Corpus expansion and held-out semantic retrieval require organizer authorization for post-submission BharatGen use and retention.

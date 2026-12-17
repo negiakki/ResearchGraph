@@ -69,3 +69,7 @@ Paper details reuse metadata already returned in search, graph or Library payloa
 The backend remains the only service that can call BharatGen. A new semantic search or landscape can fail while keyword search, Library and indexed paper neighbourhoods keep working. Compare requires both retrieval modes. Query vector caching stays disabled by default as in Phase 3.
 
 Phase 4.1 adds a browser-only low-similarity warning using the maximum cosine among the returned papers, including when sorted by date. It does not alter candidates, scores or ranking. Explore sizes landscape nodes relative to the available query cosines, marks the top match by score with a stable paper-ID tie-break, and marks the centre paper independently in a neighbourhood. Edge widths and community highlights use the graph's existing measured relationships. The [corpus audit](CORPUS_AUDIT.md) documents the limits of the current sample.
+
+## Phase 6 isolated corpus preparation
+
+The submitted artifacts, backup pair, and development pair have separate Git-ignored paths. The Phase 6 sampler plans fixed category/month quotas and reuses the arXiv metadata cache and additive SQLite checkpoints. Its insert-only conflict handling keeps existing paper metadata consistent with the original embedding inputs. The existing incremental indexer remains the embedding path when authorized. Validation compares the submitted SQLite rows and all exported vector mappings. [Phase 6 operations and evidence](PHASE6.md)

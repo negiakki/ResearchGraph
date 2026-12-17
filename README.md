@@ -97,6 +97,8 @@ For semantic features, copy `backend/.env.example` to the ignored `backend/.env`
 
 ## Evaluation and demonstration
 
+[Phase 6 offline preparation](docs/PHASE6.md) preserves the submitted checkpoint, records the corpus coverage and ranking diagnosis, and separates development data from the demo. The report includes the stratified pilot plan, provider authorization limitation, and held-out BM25 evaluation instructions.
+
 Phase 5 compares English, Hindi, and Hinglish formulations of six information needs. Overlap and exact first-result agreement describe ranking consistency. Separately, the top five semantic results for each of six English queries scored **53.33% macro Precision@5** (16 relevant results out of 30) under AI-assisted title-and-abstract judgments supplied by the project owner. Paper-level developer review is unconfirmed. No independent expert assessment was conducted. Equivalent BM25 relevance judgments were not collected. [Evaluation data, completed judgments, and scorer](evaluation/) · [Phase 5 ranked results and timings](docs/PHASE5_RESULTS.md) · [2–3 minute demo and outage plan](docs/DEMO.md)
 
 Across 18 cross-language pairs, semantic retrieval shared **3.94 of the top five** and **8.06 of the top ten** on average, with **12/18** matching first results. BM25 shared **0.78** and **1.94** respectively, with **3/18** matching first results. BM25 returned no matches for the six Hindi queries in this English-language sample. Median backend service time was **352 ms semantic** and **21 ms BM25**. These are observations from one live run.
