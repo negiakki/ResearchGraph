@@ -75,6 +75,8 @@ Edges are undirected semantic links. Isolates can be present. Community labels d
 
 Default CORS permits the local Next.js origins `http://localhost:3000` and `http://127.0.0.1:3000`, with GET and JSON POST preflight support.
 
+The Phase 4 workstation uses the complete `paper` already included in search, library and graph responses to open a detail panel. It fetches `GET /api/papers/{paper_id}/related` on demand. The dedicated single-paper endpoint remains available to other clients. Discover requests up to 24 papers and reveals these locally in batches. Library uses actual offset pagination. Explore requests a new graph when a user applies changed graph parameters. Selection, coloring, labels and view controls work on the current response.
+
 ## Error behavior
 
 | HTTP status | Meaning |

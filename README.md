@@ -2,7 +2,7 @@
 
 **Discover Research. Connect Knowledge.**
 
-ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. The backend offers paper browsing, semantic and keyword search, related papers, and semantic graphs over an arXiv corpus. The web app currently shows service connectivity.
+ResearchGraph is a multilingual scientific literature discovery framework using semantic embeddings and graph-based knowledge exploration. Its dark workstation provides English and Hindi search, an interactive semantic graph, a paginated arXiv library, and a side-by-side retrieval comparison.
 
 ## Local setup
 
@@ -27,7 +27,7 @@ Start the frontend in another terminal from the repository root.
 npm --prefix frontend run dev -- --hostname 127.0.0.1 --port 3000
 ```
 
-Open [ResearchGraph](http://127.0.0.1:3000). The landing page should display **Backend connected**. You can also open the [health endpoint](http://127.0.0.1:8000/health) directly. On macOS and Linux, use `backend/.venv/bin/python` from the root and `.venv/bin/python` from the backend directory.
+Open [ResearchGraph](http://127.0.0.1:3000). The sidebar shows backend connectivity. You can also open the [health endpoint](http://127.0.0.1:8000/health) directly. On macOS and Linux, use `backend/.venv/bin/python` from the root and `.venv/bin/python` from the backend directory.
 
 ## Configuration
 
@@ -35,11 +35,21 @@ The web app, health endpoint and arXiv ingestion work without credentials. For e
 
 The BharatGen provider defaults to a 30-second timeout, two concurrent requests and two texts per batch. It verifies the configured endpoint against the supplied official URL before sending credentials. Set `BHARATGEN_BATCH_SIZE=1` for single-text requests.
 
-The frontend uses `NEXT_PUBLIC_API_BASE_URL` from its environment or `frontend/.env.local` and defaults to `http://127.0.0.1:8000`. This setting is public and holds only the API origin. Changing it for a production build requires rebuilding the frontend.
+The frontend uses `NEXT_PUBLIC_API_BASE_URL` from its environment or `frontend/.env.local` and defaults to `http://127.0.0.1:8000`. Copy `frontend/.env.example` for a local override. This setting is public and holds only the API origin. Changing it for a production build requires rebuilding the frontend.
 
 The query embedding cache is disabled by default. If organizers permit retention, set `QUERY_CACHE_ENABLED=true`. The separate local SQLite file defaults to `backend/data/query-cache.sqlite3`. It stores up to 1,000 model-tagged normalized vectors keyed by hash of whitespace-normalized query text. It stores no raw query text. Entries persist until evicted by newer inserts or deleted. Stop the API before removing the cache file.
 
 ## Search and graphs
+
+| Route | Workspace |
+| --- | --- |
+| `/` | Discover with semantic and BM25 search, category and year filters, and paper details |
+| `/explore` | Search landscape with node selection, community highlighting and graph controls |
+| `/explore?paper=<id>` | Paper neighbourhood from the stored index |
+| `/library` | Browse paginated papers with category and year filters |
+| `/benchmark` | Compare two ranked lists and their measured latencies |
+
+Graph controls apply node count and similarity threshold explicitly. Zoom, fit, reset, fullscreen, label visibility and coloring are local interactions. The Papers tab provides a keyboard-accessible alternative to the graph canvas. Edges visualize measured semantic similarity. See the [demonstration walkthrough](docs/DEMO.md).
 
 Open [the API documentation](http://127.0.0.1:8000/docs) after starting Uvicorn. The [frontend integration contract](docs/API_CONTRACT.md#frontend-integration) describes result, filter, Cytoscape.js and error payloads. The API validates the paper index at startup and reuses it until restart. It builds SQLite's FTS5 index automatically from the existing titles and abstracts.
 
@@ -48,7 +58,7 @@ Invoke-RestMethod http://127.0.0.1:8000/api/stats
 Invoke-RestMethod http://127.0.0.1:8000/api/search -Method Post -ContentType 'application/json' -Body '{"query":"self-training limited labels","mode":"keyword"}'
 ```
 
-Uncached queries that require a new semantic vector need working BharatGen access. If it becomes unavailable, keyword search and paper browsing remain usable. Related papers and paper neighbourhood graphs use the locally retained paper index.
+Uncached queries that require a new semantic vector need working BharatGen access. Discover shows a service error and offers an explicit switch to keyword search. Library stays available. Related papers and paper neighbourhood graphs use the locally retained paper index, subject to retention permission.
 
 To reproduce live Phase 3 checks with the API running and the verified corpus present, run `.venv/Scripts/python.exe -m scripts.verify_search_api` from `backend/`. It performs real query embedding calls and separately tests the same application with the provider key disabled.
 
@@ -99,6 +109,6 @@ The API returned 2,048 finite JSON floating-point values per vector. The two-inp
 
 Paper identifiers, titles, abstracts, authors, categories and dates come from arXiv descriptive metadata. Paper links point to the original arXiv records. [arXiv API terms and metadata attribution](https://info.arxiv.org/help/api/tou.html)
 
-ResearchGraph uses Next.js, React, TypeScript, Tailwind CSS and PostCSS for the frontend, and Python, FastAPI, Pydantic Settings, Uvicorn, SQLite, HTTPX and pytest for the backend foundation. NumPy and NetworkX are the selected numerical and graph libraries.
+ResearchGraph uses Next.js, React, TypeScript, Tailwind CSS, PostCSS, Cytoscape.js, Lucide, Geist and Zod on the frontend. The backend uses Python, FastAPI, Pydantic Settings, Uvicorn, SQLite, HTTPX, pytest, NumPy and NetworkX.
 
 See [project status](PROJECT_STATUS.md), [architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md), [API contract](docs/API_CONTRACT.md) and [evaluation plan](docs/EVALUATION.md).
